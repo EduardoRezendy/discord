@@ -17,7 +17,10 @@ button{cursor:pointer}button:hover{filter:brightness(1.2)}button:disabled{opacit
 #entrada{height:100%;overflow:auto;display:grid;place-items:safe center;padding:16px}
 #entrada form{background:#2b2d31;padding:28px;border-radius:14px;width:100%;max-width:360px;display:grid;gap:12px}
 #novidade{position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:9;width:max-content;max-width:calc(100% - 24px);display:flex;align-items:center;gap:12px;background:#248046;padding:8px 8px 8px 16px;border-radius:10px;box-shadow:0 4px 16px #0008}
-#salvas{display:grid;gap:6px}
+#salvas,#nova{display:grid;gap:6px}
+#salvas{padding-bottom:16px;border-bottom:1px solid #4e5058}
+#nova{margin:4px 0 8px}
+.mudo{display:flex;flex:none;gap:4px}.mudo svg{width:18px;height:18px}
 #listaSalvas{display:grid;gap:6px;max-height:30vh;overflow:auto}
 .salva{display:flex;gap:6px}
 .salva button:first-child{flex:1;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -53,7 +56,7 @@ h2{font-size:12px;text-transform:uppercase;color:#949ba4;margin-bottom:10px}
     <h1>🎧 Call da Galera</h1>
     <input id="apelido" placeholder="Seu apelido" maxlength="24" required>
     <div id="salvas" hidden><small>Suas calls salvas</small><div id="listaSalvas"></div></div>
-    <input id="codigo" placeholder="Código da sala" maxlength="40" required>
+    <div id="nova"><small>Criar ou entrar em outra call</small><input id="codigo" placeholder="Nome da call" maxlength="40"></div>
     <button class="primario" id="btnEntrar">Entrar na call</button>
     <button type="button" id="btnInstalar" hidden>💻 Instalar o app</button>
     <small id="status">Use o mesmo código que seus amigos.</small>
@@ -86,7 +89,7 @@ h2{font-size:12px;text-transform:uppercase;color:#949ba4;margin-bottom:10px}
 
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
-const VERSAO = '15/12 20:23'; // mudar a cada atualização: é o que dispara o aviso
+const VERSAO = '15/12 20:34'; // mudar a cada atualização: é o que dispara o aviso
 const $ = id => document.getElementById(id);
 // Servidor de retransmissão (TURN): usado só quando a conexão direta falha.
 const USUARIO = '4985f2b9871434abcf850e52', SENHA = '0JLKo+Y6Fal1oxqt';
@@ -104,7 +107,10 @@ const pares = new Map(); // id -> {dados, voz, telaOut, telaIn, el, audio, visto
 let peer, diretorio, idSala, meuNome, mic, micReal, tela, ctx;
 let mutado = false, surdo = false, entrou = false;
 
-$('codigo').value = decodeURIComponent(location.hash.slice(1)) || lerSalvas()[0] || 'galera';
+// call salva escolhida; o campo de call nova, quando preenchido, tem prioridade
+const convite = decodeURIComponent(location.hash.slice(1));
+let selecionada = lerSalvas().includes(convite) ? convite : convite ? null : lerSalvas()[0] || null;
+$('codigo').value = selecionada ? '' : convite || 'galera';
 $('apelido').value = guardado('apelido') || '';
 
 // calls já usadas, a mais recente primeiro (ficam só neste computador)
@@ -121,14 +127,15 @@ function mostrarSalvas() {
   $('listaSalvas').replaceChildren(...lista.map(codigo => {
     const linha = document.createElement('div');
     linha.className = 'salva';
-    const nome = Object.assign(document.createElement('button'), { type: 'button', textContent: codigo, className: $('codigo').value === codigo ? 'primario' : '' });
-    nome.onclick = () => { $('codigo').value = codigo; mostrarSalvas(); };
+    const nome = Object.assign(document.createElement('button'), { type: 'button', textContent: codigo, className: !$('codigo').value.trim() && selecionada === codigo ? 'primario' : '' });
+    nome.onclick = () => { selecionada = codigo; $('codigo').value = ''; mostrarSalvas(); };
     const lixo = Object.assign(document.createElement('button'), { type: 'button', textContent: '🗑️', title: 'Excluir call' });
     lixo.setAttribute('aria-label', 'Excluir call ' + codigo);
     lixo.onclick = () => {
       if (!confirm('Excluir a call "' + codigo + '" da sua lista?')) return;
       guardado('calls', JSON.stringify(lerSalvas().filter(c => c !== codigo)));
-      if ($('codigo').value === codigo) $('codigo').value = lerSalvas()[0] || 'galera';
+      if (selecionada === codigo) selecionada = lerSalvas()[0] || null;
+      if (!selecionada && !$('codigo').value) $('codigo').value = 'galera';
       mostrarSalvas();
     };
     linha.append(nome, lixo);
@@ -147,8 +154,8 @@ $('formEntrar').onsubmit = async e => {
   e.preventDefault();
   if (!window.Peer) return $('status').textContent = 'Não carregou a biblioteca. Confira a internet ou o bloqueador de anúncios.';
   meuNome = $('apelido').value.trim();
-  const codigo = $('codigo').value.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-  if (!meuNome || !codigo) return;
+  const codigo = ($('codigo').value.trim() || selecionada || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  if (!meuNome || !codigo) return $('status').textContent = 'Escolha uma call salva ou digite um nome.';
   guardado('apelido', meuNome);
   guardado('calls', JSON.stringify([codigo, ...lerSalvas().filter(c => c !== codigo)]));
   idSala = 'callgalera-' + codigo;
@@ -261,7 +268,7 @@ function ligarDados(conn) {
   const id = conn.peer, p = par(id);
   p.dados = conn;
   conn.on('open', () => {
-    conn.send({ t: 'oi', nome: meuNome, mutado });
+    conn.send({ t: 'oi', nome: meuNome, mutado, surdo });
     if (tela) enviarTela(id);
   });
   conn.on('data', m => {
@@ -270,12 +277,12 @@ function ligarDados(conn) {
     if (m.t === 'oi') {
       p.nome = String(m.nome).slice(0, 24);
       criarCartao(id, p.nome);
-      marcarMudo(id, m.mutado);
+      marcarMudo(id, m.mutado, m.surdo);
       const rotulo = $('t-' + id)?.querySelector('span');
       if (rotulo) { rotulo.textContent = p.nome; atualizarSelecao(); }
       aviso(p.nome + ' está na call.');
     }
-    if (m.t === 'mudo') marcarMudo(id, m.mutado);
+    if (m.t === 'mudo') marcarMudo(id, m.mutado, m.surdo);
     if (m.t === 'chat') mensagem(p.nome, String(m.texto).slice(0, 500));
     if (m.t === 'fimtela') { p.telaIn?.close(); p.telaIn = null; removerTela(id); }
     if (m.t === 'tchau') remover(id);
@@ -342,9 +349,13 @@ function criarCartao(id, nome) {
   el.querySelector('.avatar').textContent = nome[0]?.toUpperCase() || '?';
 }
 
-function marcarMudo(id, m) {
+const icone = (titulo, desenho) => `<svg viewBox="0 0 24 24" fill="none" stroke="#f23f43" stroke-width="2" stroke-linecap="round" role="img" aria-label="${titulo}"><title>${titulo}</title>${desenho}<path d="M3 3l18 18"/></svg>`;
+const MIC_CORTADO = icone('Microfone mutado', '<rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4"/>');
+const FONE_CORTADO = icone('Não está ouvindo', '<path d="M4 17v-5a8 8 0 0 1 16 0v5"/><path d="M4 14h3v6H4zM17 14h3v6h-3z"/>');
+
+function marcarMudo(id, semMic, semSom) {
   const el = $('p-' + id)?.querySelector('.mudo');
-  if (el) el.textContent = m ? '🔇' : '';
+  if (el) el.innerHTML = (semMic ? MIC_CORTADO : '') + (semSom ? FONE_CORTADO : '');
 }
 
 function medirVoz(stream, el) {
@@ -517,13 +528,13 @@ function atualizarBotoes() {
   $('btnTela').textContent = tela ? '⏹️ Parar transmissão' : '🖥️ Transmitir tela';
   $('btnTela').className = tela ? 'ligado' : '';
   $('qualidade').disabled = !!tela;
-  marcarMudo('eu', mutado);
+  marcarMudo('eu', mutado, surdo);
 }
 
 $('btnMic').onclick = () => {
   mutado = !mutado;
   mic.getAudioTracks().forEach(t => t.enabled = !mutado);
-  paraTodos({ t: 'mudo', mutado });
+  paraTodos({ t: 'mudo', mutado, surdo });
   atualizarBotoes();
 };
 $('btnRuido').onclick = () => {
@@ -534,6 +545,7 @@ $('btnRuido').onclick = () => {
 };
 $('btnSom').onclick = () => {
   surdo = !surdo;
+  paraTodos({ t: 'mudo', mutado, surdo });
   pares.forEach(p => p.audio && (p.audio.muted = surdo));
   atualizarSelecao();
   atualizarBotoes();
@@ -561,17 +573,22 @@ addEventListener('beforeinstallprompt', e => {
   $('btnInstalar').hidden = false;
   $('btnInstalar').onclick = () => { e.prompt(); $('btnInstalar').hidden = true; };
 });
-document.querySelectorAll('.versao').forEach(el => el.textContent = 'Versão ' + VERSAO);
+function mostrarStatus(texto) {
+  document.querySelectorAll('.versao').forEach(el => el.textContent = texto + ' · versão ' + VERSAO);
+}
+mostrarStatus('⏳ Verificando');
 
 // a cada minuto, compara a versão publicada no site com a que está aberta
 async function procurarAtualizacao() {
   try {
     const r = await fetch(location.pathname + '?t=' + Date.now(), { cache: 'no-store' });
     const nova = r.ok && (await r.text()).match(/^const VERSAO = '([^']+)'/m)?.[1];
-    if (!nova || nova === VERSAO) return;
+    if (!nova) return mostrarStatus('❔ Não foi possível verificar');
+    if (nova === VERSAO) return mostrarStatus('✅ Atualizado');
+    mostrarStatus('⚠️ Desatualizado');
     $('novidade').querySelector('span').textContent = 'Atualização disponível (' + nova + ')';
     $('novidade').hidden = false;
-  } catch {} // sem internet: tenta de novo depois
+  } catch { mostrarStatus('❔ Não foi possível verificar'); } // tenta de novo depois
 }
 setInterval(procurarAtualizacao, 60000);
 document.addEventListener('visibilitychange', () => document.hidden || procurarAtualizacao());
