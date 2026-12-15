@@ -73,7 +73,18 @@ h2{font-size:12px;text-transform:uppercase;color:#949ba4;margin-bottom:10px}
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
 const $ = id => document.getElementById(id);
-const OPCOES = window.PEER_OPCOES || {};
+// Servidor de retransmissão (TURN): usado só quando a conexão direta falha.
+const USUARIO = '4985f2b9871434abcf850e52', SENHA = '0JLKo+Y6Fal1oxqt';
+const turn = urls => ({ urls, username: USUARIO, credential: SENHA });
+const OPCOES = window.PEER_OPCOES || { config: { iceServers: [
+  { urls: 'stun:stun.relay.metered.ca:80' },
+  { urls: 'stun:stun.l.google.com:19302' },
+  turn('turn:global.relay.metered.ca:80'),
+  turn('turn:global.relay.metered.ca:80?transport=tcp'),
+  turn('turn:global.relay.metered.ca:443'),
+  turn('turns:global.relay.metered.ca:443?transport=tcp')
+] } };
+let tentativas = 0; // consultas seguidas à sala sem resposta
 const pares = new Map(); // id -> {dados, voz, telaOut, telaIn, el, audio, visto}
 let peer, diretorio, idSala, meuNome, mic, micReal, tela, ctx;
 let mutado = false, surdo = false, entrou = false;
@@ -135,7 +146,7 @@ $('formEntrar').onsubmit = async e => {
   peer.on('disconnected', () => setTimeout(() => peer.destroyed || peer.reconnect(), 2000));
   peer.on('error', err => {
     if (err.type === 'peer-unavailable') {
-      if (err.message.includes(idSala)) assumirSala(); // sala ainda sem anfitrião
+      if (err.message.includes(idSala)) { tentativas = 0; assumirSala(); } // sala ainda sem anfitrião
       return;
     }
     if (!entrou) { $('status').textContent = 'Falha ao conectar (' + err.type + '). Recarregue a página.'; }
@@ -164,7 +175,8 @@ function procurarSala() {
   if (diretorio) return;
   consulta?.close();
   const c = consulta = peer.connect(idSala, { label: 'diretorio', reliable: true });
-  c.on('data', m => { sincronizar(m.ids); c.close(); });
+  c.on('data', m => { tentativas = 0; sincronizar(m.ids); c.close(); });
+  if (++tentativas === 6) aviso('Há gente na sala, mas sua conexão direta com eles está falhando (rede, VPN ou navegador).');
 }
 setInterval(() => entrou && procurarSala(), 3000);
 
