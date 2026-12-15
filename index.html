@@ -78,7 +78,7 @@ const pares = new Map(); // id -> {dados, voz, telaOut, telaIn, el, audio, visto
 let peer, diretorio, idSala, meuNome, mic, micReal, tela, ctx;
 let mutado = false, surdo = false, entrou = false;
 
-$('codigo').value = decodeURIComponent(location.hash.slice(1)) || 'sala-' + Math.random().toString(36).slice(2, 10);
+$('codigo').value = decodeURIComponent(location.hash.slice(1)) || 'galera';
 $('apelido').value = guardado('apelido') || '';
 
 function guardado(k, v) {
@@ -93,7 +93,7 @@ $('formEntrar').onsubmit = async e => {
   if (!meuNome || !codigo) return;
   guardado('apelido', meuNome);
   idSala = 'callgalera-' + codigo;
-  location.hash = codigo;
+  history.replaceState(null, '', '#' + codigo);
   $('btnEntrar').disabled = true;
   $('status').textContent = 'Conectando...';
   ctx = new AudioContext();
@@ -114,6 +114,7 @@ $('formEntrar').onsubmit = async e => {
     $('sala').hidden = false;
     criarCartao('eu', meuNome + ' (você)');
     medirVoz(mic, $('p-eu'));
+    aviso('Você está na sala: ' + codigo);
     atualizarBotoes();
     if (!micReal) aviso('Sem acesso ao microfone: você só ouve. Libere a permissão e entre de novo.');
     procurarSala();
@@ -143,23 +144,42 @@ $('formEntrar').onsubmit = async e => {
 };
 
 // O "diretório" é um segundo Peer com o ID da sala: só informa quem já está dentro.
-function procurarSala() {
-  if (diretorio || peer.destroyed || peer.disconnected) return;
-  const c = peer.connect(idSala, { label: 'diretorio', reliable: true });
-  c.on('data', m => { m.ids.forEach(conectar); c.close(); });
+// Todos consultam a cada 3s, assim quem ficou separado se reencontra sozinho.
+const vistos = new Map(); // quem consultou o diretório recentemente
+let consulta;
+
+function sincronizar(ids) {
+  // só o lado de menor ID inicia, para não criar conexões duplicadas
+  ids.forEach(id => { if (peer.id < id) conectar(id); });
 }
+
+function membros() {
+  vistos.forEach((hora, id) => { if (Date.now() - hora > 10000) vistos.delete(id); });
+  return [...new Set([peer.id, ...pares.keys(), ...vistos.keys()])];
+}
+
+function procurarSala() {
+  if (peer.destroyed || peer.disconnected) return;
+  if (diretorio?.open) return sincronizar(membros());
+  if (diretorio) return;
+  consulta?.close();
+  const c = consulta = peer.connect(idSala, { label: 'diretorio', reliable: true });
+  c.on('data', m => { sincronizar(m.ids); c.close(); });
+}
+setInterval(() => entrou && procurarSala(), 3000);
 
 function assumirSala() {
   if (diretorio) return;
   const d = new Peer(idSala, OPCOES);
   diretorio = d;
-  d.on('connection', c => c.on('open', () =>
-    c.send({ ids: [peer.id, ...pares.keys()].filter(id => id !== c.peer) })));
+  d.on('connection', c => c.on('open', () => {
+    vistos.set(c.peer, Date.now());
+    c.send({ ids: membros() });
+  }));
   d.on('disconnected', () => setTimeout(() => d.destroyed || d.reconnect(), 2000));
   d.on('error', () => { // alguém assumiu antes
     d.destroy();
     if (diretorio === d) diretorio = null;
-    setTimeout(procurarSala, 500 + Math.random() * 1500);
   });
 }
 
@@ -179,7 +199,7 @@ function ligarDados(conn) {
   const id = conn.peer, p = par(id);
   p.dados = conn;
   conn.on('open', () => {
-    conn.send({ t: 'oi', nome: meuNome, mutado, ids: [...pares.keys()] });
+    conn.send({ t: 'oi', nome: meuNome, mutado });
     if (tela) enviarTela(id);
   });
   conn.on('data', m => {
@@ -192,7 +212,6 @@ function ligarDados(conn) {
       const rotulo = $('t-' + id)?.querySelector('span');
       if (rotulo) rotulo.textContent = p.nome;
       aviso(p.nome + ' está na call.');
-      m.ids.forEach(outro => { if (peer.id < outro) conectar(outro); });
     }
     if (m.t === 'mudo') marcarMudo(id, m.mutado);
     if (m.t === 'chat') mensagem(p.nome, String(m.texto).slice(0, 500));
@@ -226,8 +245,6 @@ function remover(id) {
   $('p-' + id)?.remove();
   removerTela(id);
   aviso(p.nome + ' saiu.');
-  // se quem saiu era o anfitrião, alguém precisa assumir a sala
-  setTimeout(procurarSala, 1000 + Math.random() * 4000);
 }
 
 function paraTodos(msg) {
@@ -403,6 +420,7 @@ document.addEventListener('click', () => {
   ctx?.resume();
   pares.forEach(p => p.audio?.play().catch(() => {}));
 });
+addEventListener('hashchange', () => location.reload());
 $('btnSair').onclick = () => location.reload();
 addEventListener('pagehide', () => {
   paraTodos({ t: 'tchau' });
