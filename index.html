@@ -14,8 +14,12 @@ body{font:15px system-ui,sans-serif;background:#1e1f22;color:#e6e7ea;height:100v
 input,select,button{font:inherit;color:inherit;border:0;border-radius:8px;padding:10px 14px;background:#383a40}
 button{cursor:pointer}button:hover{filter:brightness(1.2)}button:disabled{opacity:.5;cursor:default}
 .primario{background:#5865f2}.ativo{background:#da373c}.ligado{background:#248046}
-#entrada{height:100%;display:grid;place-items:center;padding:16px}
+#entrada{height:100%;overflow:auto;display:grid;place-items:safe center;padding:16px}
 #entrada form{background:#2b2d31;padding:28px;border-radius:14px;width:100%;max-width:360px;display:grid;gap:12px}
+#salvas{display:grid;gap:6px}
+#listaSalvas{display:grid;gap:6px;max-height:30vh;overflow:auto}
+.salva{display:flex;gap:6px}
+.salva button:first-child{flex:1;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #sala{height:100%;display:grid;grid-template:1fr auto/220px 1fr 280px}
 aside,#lateral{background:#2b2d31;padding:12px;overflow:auto;min-height:0}
 h2{font-size:12px;text-transform:uppercase;color:#949ba4;margin-bottom:10px}
@@ -25,11 +29,11 @@ h2{font-size:12px;text-transform:uppercase;color:#949ba4;margin-bottom:10px}
 .falando .avatar{border-color:#23a55a}
 .nome{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pessoa input{width:100%;padding:0}
-#palco{padding:12px;overflow:auto;display:flex;flex-wrap:wrap;gap:12px;align-content:center;justify-content:center;min-height:0}
+#palco{padding:12px;overflow:auto;display:flex;flex-wrap:wrap;gap:12px;align-content:safe center;justify-content:center;min-height:0}
 .tela{position:relative;flex:1 1 420px;max-width:100%;background:#000;border-radius:10px;overflow:hidden;cursor:pointer}
 .tela video{width:100%;max-height:75vh;display:block}
 .tela span{position:absolute;left:8px;bottom:8px;background:#000b;padding:3px 8px;border-radius:6px;font-size:13px}
-.tela.foco{flex-basis:100%;order:-1}
+#seletor{flex-basis:100%;display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
 #vazio{color:#949ba4;text-align:center}
 #lateral{display:flex;flex-direction:column}
 #mensagens{flex:1;overflow:auto;min-height:0;overflow-wrap:anywhere}
@@ -45,6 +49,7 @@ h2{font-size:12px;text-transform:uppercase;color:#949ba4;margin-bottom:10px}
   <form id="formEntrar">
     <h1>🎧 Call da Galera</h1>
     <input id="apelido" placeholder="Seu apelido" maxlength="24" required>
+    <div id="salvas" hidden><small>Suas calls salvas</small><div id="listaSalvas"></div></div>
     <input id="codigo" placeholder="Código da sala" maxlength="40" required>
     <button class="primario" id="btnEntrar">Entrar na call</button>
     <button type="button" id="btnInstalar" hidden>💻 Instalar o app</button>
@@ -54,7 +59,7 @@ h2{font-size:12px;text-transform:uppercase;color:#949ba4;margin-bottom:10px}
 
 <div id="sala" hidden>
   <aside><h2>Na call</h2><div id="pessoas"></div></aside>
-  <main id="palco"><p id="vazio">Ninguém está transmitindo.<br>Clique em "Transmitir tela" para começar.</p></main>
+  <main id="palco"><div id="seletor" hidden></div><p id="vazio">Ninguém está transmitindo.<br>Clique em "Transmitir tela" para começar.</p></main>
   <section id="lateral">
     <h2>Chat</h2>
     <div id="mensagens"></div>
@@ -93,12 +98,44 @@ const pares = new Map(); // id -> {dados, voz, telaOut, telaIn, el, audio, visto
 let peer, diretorio, idSala, meuNome, mic, micReal, tela, ctx;
 let mutado = false, surdo = false, entrou = false;
 
-$('codigo').value = decodeURIComponent(location.hash.slice(1)) || 'galera';
+$('codigo').value = decodeURIComponent(location.hash.slice(1)) || lerSalvas()[0] || 'galera';
 $('apelido').value = guardado('apelido') || '';
+
+// calls já usadas, a mais recente primeiro (ficam só neste computador)
+function lerSalvas() {
+  try {
+    const l = JSON.parse(guardado('calls'));
+    return Array.isArray(l) ? l.filter(c => typeof c === 'string') : [];
+  } catch { return []; }
+}
+
+function mostrarSalvas() {
+  const lista = lerSalvas();
+  $('salvas').hidden = !lista.length;
+  $('listaSalvas').replaceChildren(...lista.map(codigo => {
+    const linha = document.createElement('div');
+    linha.className = 'salva';
+    const nome = Object.assign(document.createElement('button'), { type: 'button', textContent: codigo, className: $('codigo').value === codigo ? 'primario' : '' });
+    nome.onclick = () => { $('codigo').value = codigo; mostrarSalvas(); };
+    const lixo = Object.assign(document.createElement('button'), { type: 'button', textContent: '🗑️', title: 'Excluir call' });
+    lixo.setAttribute('aria-label', 'Excluir call ' + codigo);
+    lixo.onclick = () => {
+      if (!confirm('Excluir a call "' + codigo + '" da sua lista?')) return;
+      guardado('calls', JSON.stringify(lerSalvas().filter(c => c !== codigo)));
+      if ($('codigo').value === codigo) $('codigo').value = lerSalvas()[0] || 'galera';
+      mostrarSalvas();
+    };
+    linha.append(nome, lixo);
+    return linha;
+  }));
+}
+$('codigo').oninput = mostrarSalvas;
 
 function guardado(k, v) {
   try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch {}
 }
+
+mostrarSalvas();
 
 $('formEntrar').onsubmit = async e => {
   e.preventDefault();
@@ -107,6 +144,7 @@ $('formEntrar').onsubmit = async e => {
   const codigo = $('codigo').value.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
   if (!meuNome || !codigo) return;
   guardado('apelido', meuNome);
+  guardado('calls', JSON.stringify([codigo, ...lerSalvas().filter(c => c !== codigo)]));
   idSala = 'callgalera-' + codigo;
   history.replaceState(null, '', '#' + codigo);
   $('btnEntrar').disabled = true;
@@ -226,7 +264,7 @@ function ligarDados(conn) {
       criarCartao(id, p.nome);
       marcarMudo(id, m.mutado);
       const rotulo = $('t-' + id)?.querySelector('span');
-      if (rotulo) rotulo.textContent = p.nome;
+      if (rotulo) { rotulo.textContent = p.nome; atualizarSelecao(); }
       aviso(p.nome + ' está na call.');
     }
     if (m.t === 'mudo') marcarMudo(id, m.mutado);
@@ -366,9 +404,9 @@ function mostrarTela(id, stream, nome) {
     el = document.createElement('div');
     el.id = 't-' + id;
     el.className = 'tela';
-    el.title = 'Clique para destacar, duplo clique para tela cheia';
+    el.title = 'Clique para assistir só esta, duplo clique para tela cheia';
     el.innerHTML = '<video autoplay playsinline></video><span></span>';
-    el.onclick = () => el.classList.toggle('foco');
+    el.onclick = e => { if (e.detail === 1) escolher(escolhida === id ? null : id); };
     el.ondblclick = () => document.fullscreenElement ? document.exitFullscreen() : el.requestFullscreen?.();
     $('palco').append(el);
   }
@@ -378,11 +416,38 @@ function mostrarTela(id, stream, nome) {
   v.play().catch(() => {});
   el.querySelector('span').textContent = nome;
   $('vazio').hidden = true;
+  atualizarSelecao();
 }
 
 function removerTela(id) {
   $('t-' + id)?.remove();
   $('vazio').hidden = !!document.querySelector('.tela');
+  atualizarSelecao();
+}
+
+let escolhida = null; // id da tela que estou assistindo (null = todas)
+
+function escolher(id) {
+  escolhida = id;
+  atualizarSelecao();
+}
+
+// mostra só a tela escolhida e silencia o áudio das escondidas
+function atualizarSelecao() {
+  const telas = [...document.querySelectorAll('.tela')];
+  if (telas.length < 2 || !telas.some(t => t.id === 't-' + escolhida)) escolhida = null;
+  const botao = (texto, id) => {
+    const b = Object.assign(document.createElement('button'), { textContent: texto, className: escolhida === id ? 'primario' : '' });
+    b.onclick = () => escolher(id);
+    return b;
+  };
+  $('seletor').hidden = telas.length < 2;
+  $('seletor').replaceChildren(botao('Ver todas', null),
+    ...telas.map(t => botao(t.querySelector('span').textContent, t.id.slice(2))));
+  telas.forEach(t => {
+    t.hidden = !!escolhida && t.id !== 't-' + escolhida;
+    t.querySelector('video').muted = t.id === 't-eu' || surdo || t.hidden;
+  });
 }
 
 function mensagem(autor, texto) {
@@ -416,7 +481,7 @@ $('btnMic').onclick = () => {
 $('btnSom').onclick = () => {
   surdo = !surdo;
   pares.forEach(p => p.audio && (p.audio.muted = surdo));
-  document.querySelectorAll('.tela:not(#t-eu) video').forEach(v => v.muted = surdo);
+  atualizarSelecao();
   atualizarBotoes();
 };
 $('btnTela').onclick = alternarTela;
