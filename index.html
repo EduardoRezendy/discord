@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Call da Galera</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icone-192.png">
+<meta name="theme-color" content="#1e1f22">
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{font:15px system-ui,sans-serif;background:#1e1f22;color:#e6e7ea;height:100vh;height:100dvh;overflow:hidden}
@@ -44,6 +47,7 @@ h2{font-size:12px;text-transform:uppercase;color:#949ba4;margin-bottom:10px}
     <input id="apelido" placeholder="Seu apelido" maxlength="24" required>
     <input id="codigo" placeholder="Código da sala" maxlength="40" required>
     <button class="primario" id="btnEntrar">Entrar na call</button>
+    <button type="button" id="btnInstalar" hidden>💻 Instalar o app</button>
     <small id="status">Use o mesmo código que seus amigos.</small>
   </form>
 </div>
@@ -433,6 +437,11 @@ document.addEventListener('click', () => {
   pares.forEach(p => p.audio?.play().catch(() => {}));
 });
 addEventListener('hashchange', () => location.reload());
+addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  $('btnInstalar').hidden = false;
+  $('btnInstalar').onclick = () => { e.prompt(); $('btnInstalar').hidden = true; };
+});
 $('btnSair').onclick = () => location.reload();
 addEventListener('pagehide', () => {
   paraTodos({ t: 'tchau' });
