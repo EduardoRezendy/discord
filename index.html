@@ -67,6 +67,7 @@ h2{font-size:12px;text-transform:uppercase;color:#949ba4;margin-bottom:10px}
   </section>
   <div id="barra">
     <button id="btnMic">🎙️ Microfone</button>
+    <button id="btnRuido">🧹 Supressor</button>
     <button id="btnSom">🔊 Som</button>
     <button id="btnTela">🖥️ Transmitir tela</button>
     <select id="qualidade" title="Qualidade da transmissão">
@@ -149,10 +150,12 @@ $('formEntrar').onsubmit = async e => {
   history.replaceState(null, '', '#' + codigo);
   $('btnEntrar').disabled = true;
   $('status').textContent = 'Conectando...';
-  ctx = new AudioContext();
+  ctx = new AudioContext({ sampleRate: 48000 }); // o supressor de ruído exige 48 kHz
+  ctx.resume();
   try {
     mic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
     micReal = true;
+    mic = await prepararSupressor(mic);
   } catch {
     mic = ctx.createMediaStreamDestination().stream; // entra só ouvindo
     micReal = false;
@@ -352,6 +355,42 @@ function medirVoz(stream, el) {
   }, 120);
 }
 
+// Supressor de ruído por IA (RNNoise). O que vai para a call sai de "saidaMic",
+// então dá para ligar e desligar sem refazer as conexões.
+const RUIDO = 'https://unpkg.com/@sapphi-red/web-noise-suppressor@0.3.5/dist/';
+let fonteMic, filtro, saidaMic;
+let suprimir = guardado('supressor') !== 'nao';
+
+async function prepararSupressor(bruto) {
+  try {
+    const simd = WebAssembly.validate(new Uint8Array([0,97,115,109,1,0,0,0,1,5,1,96,0,1,123,3,2,1,0,10,10,1,8,0,65,0,253,15,253,98,11]));
+    const prazo = { signal: AbortSignal.timeout(10000) };
+    const r = await fetch(RUIDO + (simd ? 'rnnoise_simd.wasm' : 'rnnoise.wasm'), prazo);
+    if (!r.ok) throw new Error(r.status);
+    const wasmBinary = await r.arrayBuffer();
+    await ctx.audioWorklet.addModule(RUIDO + 'rnnoise/workletProcessor.js');
+    filtro = new AudioWorkletNode(ctx, '@sapphi-red/web-noise-suppressor/rnnoise', {
+      channelCount: 1, channelCountMode: 'explicit', outputChannelCount: [1],
+      processorOptions: { maxChannels: 1, wasmBinary }
+    });
+    fonteMic = ctx.createMediaStreamSource(bruto);
+    saidaMic = ctx.createMediaStreamDestination();
+    ligarSupressor();
+    return saidaMic.stream;
+  } catch (e) {
+    console.warn('Supressor indisponível', e);
+    filtro = null;
+    return bruto;
+  }
+}
+
+function ligarSupressor() {
+  fonteMic.disconnect();
+  filtro.disconnect();
+  if (suprimir) fonteMic.connect(filtro).connect(saidaMic);
+  else fonteMic.connect(saidaMic);
+}
+
 async function enviarTela(id) {
   const p = pares.get(id);
   if (!p || !tela) return;
@@ -464,6 +503,10 @@ function atualizarBotoes() {
   $('btnMic').textContent = mutado ? '🔇 Mutado' : '🎙️ Microfone';
   $('btnMic').className = mutado ? 'ativo' : '';
   $('btnMic').disabled = !micReal;
+  const ativo = !!filtro && suprimir;
+  $('btnRuido').textContent = !filtro ? '🧹 Supressor indisponível' : ativo ? '🧹 Supressor ligado' : '🧹 Supressor desligado';
+  $('btnRuido').className = ativo ? 'ligado' : '';
+  $('btnRuido').disabled = !filtro;
   $('btnSom').textContent = surdo ? '🔈 Sem som' : '🔊 Som';
   $('btnSom').className = surdo ? 'ativo' : '';
   $('btnTela').textContent = tela ? '⏹️ Parar transmissão' : '🖥️ Transmitir tela';
@@ -476,6 +519,12 @@ $('btnMic').onclick = () => {
   mutado = !mutado;
   mic.getAudioTracks().forEach(t => t.enabled = !mutado);
   paraTodos({ t: 'mudo', mutado });
+  atualizarBotoes();
+};
+$('btnRuido').onclick = () => {
+  suprimir = !suprimir;
+  guardado('supressor', suprimir ? 'sim' : 'nao');
+  ligarSupressor();
   atualizarBotoes();
 };
 $('btnSom').onclick = () => {
