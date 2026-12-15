@@ -16,6 +16,7 @@ button{cursor:pointer}button:hover{filter:brightness(1.2)}button:disabled{opacit
 .primario{background:#5865f2}.ativo{background:#da373c}.ligado{background:#248046}
 #entrada{height:100%;overflow:auto;display:grid;place-items:safe center;padding:16px}
 #entrada form{background:#2b2d31;padding:28px;border-radius:14px;width:100%;max-width:360px;display:grid;gap:12px}
+#novidade{position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:9;width:max-content;max-width:calc(100% - 24px);display:flex;align-items:center;gap:12px;background:#248046;padding:8px 8px 8px 16px;border-radius:10px;box-shadow:0 4px 16px #0008}
 #salvas{display:grid;gap:6px}
 #listaSalvas{display:grid;gap:6px;max-height:30vh;overflow:auto}
 .salva{display:flex;gap:6px}
@@ -45,6 +46,8 @@ h2{font-size:12px;text-transform:uppercase;color:#949ba4;margin-bottom:10px}
 </head>
 <body>
 
+<div id="novidade" hidden><span></span><button type="button">Atualizar agora</button></div>
+
 <div id="entrada">
   <form id="formEntrar">
     <h1>🎧 Call da Galera</h1>
@@ -54,11 +57,12 @@ h2{font-size:12px;text-transform:uppercase;color:#949ba4;margin-bottom:10px}
     <button class="primario" id="btnEntrar">Entrar na call</button>
     <button type="button" id="btnInstalar" hidden>💻 Instalar o app</button>
     <small id="status">Use o mesmo código que seus amigos.</small>
+    <small class="versao"></small>
   </form>
 </div>
 
 <div id="sala" hidden>
-  <aside><h2>Na call</h2><div id="pessoas"></div></aside>
+  <aside><h2>Na call</h2><div id="pessoas"></div><small class="versao"></small></aside>
   <main id="palco"><div id="seletor" hidden></div><p id="vazio">Ninguém está transmitindo.<br>Clique em "Transmitir tela" para começar.</p></main>
   <section id="lateral">
     <h2>Chat</h2>
@@ -82,6 +86,7 @@ h2{font-size:12px;text-transform:uppercase;color:#949ba4;margin-bottom:10px}
 
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
+const VERSAO = '15/12 20:23'; // mudar a cada atualização: é o que dispara o aviso
 const $ = id => document.getElementById(id);
 // Servidor de retransmissão (TURN): usado só quando a conexão direta falha.
 const USUARIO = '4985f2b9871434abcf850e52', SENHA = '0JLKo+Y6Fal1oxqt';
@@ -556,6 +561,27 @@ addEventListener('beforeinstallprompt', e => {
   $('btnInstalar').hidden = false;
   $('btnInstalar').onclick = () => { e.prompt(); $('btnInstalar').hidden = true; };
 });
+document.querySelectorAll('.versao').forEach(el => el.textContent = 'Versão ' + VERSAO);
+
+// a cada minuto, compara a versão publicada no site com a que está aberta
+async function procurarAtualizacao() {
+  try {
+    const r = await fetch(location.pathname + '?t=' + Date.now(), { cache: 'no-store' });
+    const nova = r.ok && (await r.text()).match(/^const VERSAO = '([^']+)'/m)?.[1];
+    if (!nova || nova === VERSAO) return;
+    $('novidade').querySelector('span').textContent = 'Atualização disponível (' + nova + ')';
+    $('novidade').hidden = false;
+  } catch {} // sem internet: tenta de novo depois
+}
+setInterval(procurarAtualizacao, 60000);
+document.addEventListener('visibilitychange', () => document.hidden || procurarAtualizacao());
+procurarAtualizacao();
+$('novidade').querySelector('button').onclick = async () => {
+  if (entrou && !confirm('Você vai sair da call para atualizar. Continuar?')) return;
+  await fetch(location.pathname, { cache: 'reload' }).catch(() => {});
+  location.reload();
+};
+
 $('btnSair').onclick = () => location.reload();
 addEventListener('pagehide', () => {
   paraTodos({ t: 'tchau' });
