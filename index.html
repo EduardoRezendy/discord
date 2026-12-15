@@ -1,0 +1,414 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Call da Galera</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font:15px system-ui,sans-serif;background:#1e1f22;color:#e6e7ea;height:100vh;height:100dvh;overflow:hidden}
+[hidden]{display:none!important}
+input,select,button{font:inherit;color:inherit;border:0;border-radius:8px;padding:10px 14px;background:#383a40}
+button{cursor:pointer}button:hover{filter:brightness(1.2)}button:disabled{opacity:.5;cursor:default}
+.primario{background:#5865f2}.ativo{background:#da373c}.ligado{background:#248046}
+#entrada{height:100%;display:grid;place-items:center;padding:16px}
+#entrada form{background:#2b2d31;padding:28px;border-radius:14px;width:100%;max-width:360px;display:grid;gap:12px}
+#sala{height:100%;display:grid;grid-template:1fr auto/220px 1fr 280px}
+aside,#lateral{background:#2b2d31;padding:12px;overflow:auto;min-height:0}
+h2{font-size:12px;text-transform:uppercase;color:#949ba4;margin-bottom:10px}
+.pessoa{padding:8px 0;display:grid;gap:4px}
+.linha{display:flex;align-items:center;gap:8px}
+.avatar{width:34px;height:34px;flex:none;border-radius:50%;background:#5865f2;display:grid;place-items:center;font-weight:700;border:3px solid transparent}
+.falando .avatar{border-color:#23a55a}
+.nome{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pessoa input{width:100%;padding:0}
+#palco{padding:12px;overflow:auto;display:flex;flex-wrap:wrap;gap:12px;align-content:center;justify-content:center;min-height:0}
+.tela{position:relative;flex:1 1 420px;max-width:100%;background:#000;border-radius:10px;overflow:hidden;cursor:pointer}
+.tela video{width:100%;max-height:75vh;display:block}
+.tela span{position:absolute;left:8px;bottom:8px;background:#000b;padding:3px 8px;border-radius:6px;font-size:13px}
+.tela.foco{flex-basis:100%;order:-1}
+#vazio{color:#949ba4;text-align:center}
+#lateral{display:flex;flex-direction:column}
+#mensagens{flex:1;overflow:auto;min-height:0;overflow-wrap:anywhere}
+#mensagens p{margin-bottom:6px}
+#chat input{width:100%;margin-top:8px}
+#barra{grid-column:1/-1;background:#232428;padding:10px;display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+@media(max-width:800px){#sala{grid-template:auto 1fr 180px auto/1fr}aside{max-height:28vh}}
+</style>
+</head>
+<body>
+
+<div id="entrada">
+  <form id="formEntrar">
+    <h1>🎧 Call da Galera</h1>
+    <input id="apelido" placeholder="Seu apelido" maxlength="24" required>
+    <input id="codigo" placeholder="Código da sala" maxlength="40" required>
+    <button class="primario" id="btnEntrar">Entrar na call</button>
+    <small id="status">Use o mesmo código que seus amigos.</small>
+  </form>
+</div>
+
+<div id="sala" hidden>
+  <aside><h2>Na call</h2><div id="pessoas"></div></aside>
+  <main id="palco"><p id="vazio">Ninguém está transmitindo.<br>Clique em "Transmitir tela" para começar.</p></main>
+  <section id="lateral">
+    <h2>Chat</h2>
+    <div id="mensagens"></div>
+    <form id="chat"><input id="texto" placeholder="Mensagem" maxlength="500" autocomplete="off"></form>
+  </section>
+  <div id="barra">
+    <button id="btnMic">🎙️ Microfone</button>
+    <button id="btnSom">🔊 Som</button>
+    <button id="btnTela">🖥️ Transmitir tela</button>
+    <select id="qualidade" title="Qualidade da transmissão">
+      <option value="720,30,2500000">720p 30fps</option>
+      <option value="720,60,4000000" selected>720p 60fps</option>
+      <option value="1080,60,6000000">1080p 60fps</option>
+    </select>
+    <button id="btnLink">🔗 Copiar convite</button>
+    <button id="btnSair" class="ativo">📞 Sair</button>
+  </div>
+</div>
+
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const OPCOES = window.PEER_OPCOES || {};
+const pares = new Map(); // id -> {dados, voz, telaOut, telaIn, el, audio, visto}
+let peer, diretorio, idSala, meuNome, mic, micReal, tela, ctx;
+let mutado = false, surdo = false, entrou = false;
+
+$('codigo').value = decodeURIComponent(location.hash.slice(1)) || 'sala-' + Math.random().toString(36).slice(2, 10);
+$('apelido').value = guardado('apelido') || '';
+
+function guardado(k, v) {
+  try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch {}
+}
+
+$('formEntrar').onsubmit = async e => {
+  e.preventDefault();
+  if (!window.Peer) return $('status').textContent = 'Não carregou a biblioteca. Confira a internet ou o bloqueador de anúncios.';
+  meuNome = $('apelido').value.trim();
+  const codigo = $('codigo').value.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  if (!meuNome || !codigo) return;
+  guardado('apelido', meuNome);
+  idSala = 'callgalera-' + codigo;
+  location.hash = codigo;
+  $('btnEntrar').disabled = true;
+  $('status').textContent = 'Conectando...';
+  ctx = new AudioContext();
+  try {
+    mic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+    micReal = true;
+  } catch {
+    mic = ctx.createMediaStreamDestination().stream; // entra só ouvindo
+    micReal = false;
+    mutado = true;
+  }
+
+  peer = new Peer(OPCOES);
+  peer.on('open', () => {
+    if (entrou) return;
+    entrou = true;
+    $('entrada').hidden = true;
+    $('sala').hidden = false;
+    criarCartao('eu', meuNome + ' (você)');
+    medirVoz(mic, $('p-eu'));
+    atualizarBotoes();
+    if (!micReal) aviso('Sem acesso ao microfone: você só ouve. Libere a permissão e entre de novo.');
+    procurarSala();
+  });
+  peer.on('connection', conn => ligarDados(conn));
+  peer.on('call', chamada => {
+    const p = par(chamada.peer);
+    if (chamada.metadata?.tipo === 'tela') {
+      p.telaIn?.close();
+      p.telaIn = chamada;
+      chamada.answer();
+      chamada.on('stream', s => mostrarTela(chamada.peer, s, p.nome));
+    } else {
+      chamada.answer(mic);
+      ligarVoz(chamada);
+    }
+  });
+  peer.on('disconnected', () => setTimeout(() => peer.destroyed || peer.reconnect(), 2000));
+  peer.on('error', err => {
+    if (err.type === 'peer-unavailable') {
+      if (err.message.includes(idSala)) assumirSala(); // sala ainda sem anfitrião
+      return;
+    }
+    if (!entrou) { $('status').textContent = 'Falha ao conectar (' + err.type + '). Recarregue a página.'; }
+    else aviso('Problema de conexão: ' + err.type);
+  });
+};
+
+// O "diretório" é um segundo Peer com o ID da sala: só informa quem já está dentro.
+function procurarSala() {
+  if (diretorio || peer.destroyed || peer.disconnected) return;
+  const c = peer.connect(idSala, { label: 'diretorio', reliable: true });
+  c.on('data', m => { m.ids.forEach(conectar); c.close(); });
+}
+
+function assumirSala() {
+  if (diretorio) return;
+  const d = new Peer(idSala, OPCOES);
+  diretorio = d;
+  d.on('connection', c => c.on('open', () =>
+    c.send({ ids: [peer.id, ...pares.keys()].filter(id => id !== c.peer) })));
+  d.on('disconnected', () => setTimeout(() => d.destroyed || d.reconnect(), 2000));
+  d.on('error', () => { // alguém assumiu antes
+    d.destroy();
+    if (diretorio === d) diretorio = null;
+    setTimeout(procurarSala, 500 + Math.random() * 1500);
+  });
+}
+
+function par(id) {
+  if (!pares.has(id)) pares.set(id, { nome: 'Conectando...', visto: Date.now() });
+  return pares.get(id);
+}
+
+function conectar(id) {
+  if (id === peer.id || pares.has(id)) return;
+  par(id);
+  ligarDados(peer.connect(id, { reliable: true }));
+  ligarVoz(peer.call(id, mic, { metadata: { tipo: 'voz' } }));
+}
+
+function ligarDados(conn) {
+  const id = conn.peer, p = par(id);
+  p.dados = conn;
+  conn.on('open', () => {
+    conn.send({ t: 'oi', nome: meuNome, mutado, ids: [...pares.keys()] });
+    if (tela) enviarTela(id);
+  });
+  conn.on('data', m => {
+    if (pares.get(id) !== p) return;
+    p.visto = Date.now();
+    if (m.t === 'oi') {
+      p.nome = String(m.nome).slice(0, 24);
+      criarCartao(id, p.nome);
+      marcarMudo(id, m.mutado);
+      const rotulo = $('t-' + id)?.querySelector('span');
+      if (rotulo) rotulo.textContent = p.nome;
+      aviso(p.nome + ' está na call.');
+      m.ids.forEach(outro => { if (peer.id < outro) conectar(outro); });
+    }
+    if (m.t === 'mudo') marcarMudo(id, m.mutado);
+    if (m.t === 'chat') mensagem(p.nome, String(m.texto).slice(0, 500));
+    if (m.t === 'fimtela') { p.telaIn?.close(); p.telaIn = null; removerTela(id); }
+    if (m.t === 'tchau') remover(id);
+  });
+  conn.on('close', () => { if (pares.get(id) === p) remover(id); });
+}
+
+function ligarVoz(chamada) {
+  const p = par(chamada.peer);
+  p.voz = chamada;
+  chamada.on('stream', s => {
+    if (p.audio) return;
+    p.audio = new Audio();
+    p.audio.srcObject = s;
+    p.audio.muted = surdo;
+    p.audio.volume = p.volume ?? 1;
+    p.audio.play().catch(() => aviso('Clique na página para liberar o áudio.'));
+    p.stream = s;
+    if ($('p-' + chamada.peer)) medirVoz(s, $('p-' + chamada.peer));
+  });
+}
+
+function remover(id) {
+  const p = pares.get(id);
+  if (!p) return;
+  pares.delete(id);
+  p.voz?.close(); p.telaIn?.close(); p.telaOut?.close(); p.dados?.close();
+  if (p.audio) p.audio.srcObject = null;
+  $('p-' + id)?.remove();
+  removerTela(id);
+  aviso(p.nome + ' saiu.');
+  // se quem saiu era o anfitrião, alguém precisa assumir a sala
+  setTimeout(procurarSala, 1000 + Math.random() * 4000);
+}
+
+function paraTodos(msg) {
+  pares.forEach(p => p.dados?.open && p.dados.send(msg));
+}
+setInterval(() => {
+  if (!entrou) return;
+  paraTodos({ t: 'ping' });
+  pares.forEach((p, id) => { if (Date.now() - p.visto > 20000) remover(id); });
+}, 4000);
+
+function criarCartao(id, nome) {
+  let el = $('p-' + id);
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'p-' + id;
+    el.className = 'pessoa';
+    el.innerHTML = '<div class="linha"><div class="avatar"></div><div class="nome"></div><span class="mudo"></span></div>';
+    if (id !== 'eu') {
+      const vol = Object.assign(document.createElement('input'), { type: 'range', min: 0, max: 1, step: .05, value: 1, title: 'Volume' });
+      vol.oninput = () => {
+        const p = pares.get(id);
+        p.volume = +vol.value;
+        if (p.audio) p.audio.volume = p.volume;
+      };
+      el.append(vol);
+    }
+    $('pessoas').append(el);
+    const s = pares.get(id)?.stream;
+    if (s) medirVoz(s, el);
+  }
+  el.querySelector('.nome').textContent = nome;
+  el.querySelector('.avatar').textContent = nome[0]?.toUpperCase() || '?';
+}
+
+function marcarMudo(id, m) {
+  const el = $('p-' + id)?.querySelector('.mudo');
+  if (el) el.textContent = m ? '🔇' : '';
+}
+
+function medirVoz(stream, el) {
+  const an = ctx.createAnalyser();
+  an.fftSize = 256;
+  ctx.createMediaStreamSource(stream).connect(an);
+  const buf = new Uint8Array(an.fftSize);
+  const timer = setInterval(() => {
+    if (!el.isConnected) return clearInterval(timer);
+    an.getByteTimeDomainData(buf);
+    const volume = buf.reduce((s, v) => s + Math.abs(v - 128), 0) / buf.length;
+    el.classList.toggle('falando', volume > 3 && !(el.id === 'p-eu' && mutado));
+  }, 120);
+}
+
+async function enviarTela(id) {
+  const p = pares.get(id);
+  if (!p || !tela) return;
+  p.telaOut?.close();
+  p.telaOut = peer.call(id, tela, { metadata: { tipo: 'tela' } });
+  const [, , bitrate] = $('qualidade').value.split(',').map(Number);
+  const pc = p.telaOut.peerConnection;
+  // o limite de bitrate só pode ser aplicado depois que a conexão fecha
+  pc.addEventListener('connectionstatechange', () => {
+    const sender = pc.getSenders().find(s => s.track?.kind === 'video');
+    if (pc.connectionState !== 'connected' || !sender) return;
+    const params = sender.getParameters();
+    if (!params.encodings?.length) return;
+    params.encodings[0].maxBitrate = bitrate;
+    sender.setParameters(params).catch(() => {});
+  });
+}
+
+async function alternarTela() {
+  if (tela) return pararTela();
+  if (!navigator.mediaDevices.getDisplayMedia) return aviso('Este aparelho não permite transmitir tela. Use um computador.');
+  const [altura, fps] = $('qualidade').value.split(',').map(Number);
+  try {
+    tela = await navigator.mediaDevices.getDisplayMedia({
+      video: { height: { ideal: altura }, frameRate: { ideal: fps } },
+      audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }
+    });
+  } catch { return; }
+  const video = tela.getVideoTracks()[0];
+  video.contentHint = fps > 30 ? 'motion' : 'detail';
+  video.onended = pararTela;
+  mostrarTela('eu', tela, 'Sua tela');
+  pares.forEach((p, id) => p.dados?.open && enviarTela(id));
+  atualizarBotoes();
+}
+
+function pararTela() {
+  if (!tela) return;
+  tela.getTracks().forEach(t => t.stop());
+  tela = null;
+  pares.forEach(p => { p.telaOut?.close(); p.telaOut = null; });
+  paraTodos({ t: 'fimtela' });
+  removerTela('eu');
+  atualizarBotoes();
+}
+
+function mostrarTela(id, stream, nome) {
+  let el = $('t-' + id);
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 't-' + id;
+    el.className = 'tela';
+    el.title = 'Clique para destacar, duplo clique para tela cheia';
+    el.innerHTML = '<video autoplay playsinline></video><span></span>';
+    el.onclick = () => el.classList.toggle('foco');
+    el.ondblclick = () => document.fullscreenElement ? document.exitFullscreen() : el.requestFullscreen?.();
+    $('palco').append(el);
+  }
+  const v = el.querySelector('video');
+  v.muted = id === 'eu' || surdo;
+  if (v.srcObject !== stream) v.srcObject = stream;
+  v.play().catch(() => {});
+  el.querySelector('span').textContent = nome;
+  $('vazio').hidden = true;
+}
+
+function removerTela(id) {
+  $('t-' + id)?.remove();
+  $('vazio').hidden = !!document.querySelector('.tela');
+}
+
+function mensagem(autor, texto) {
+  const p = document.createElement('p');
+  if (autor) p.append(Object.assign(document.createElement('b'), { textContent: autor + ': ' }));
+  else p.style.color = '#949ba4';
+  p.append(texto);
+  $('mensagens').append(p);
+  $('mensagens').scrollTop = 1e9;
+}
+const aviso = t => mensagem('', t);
+
+function atualizarBotoes() {
+  $('btnMic').textContent = mutado ? '🔇 Mutado' : '🎙️ Microfone';
+  $('btnMic').className = mutado ? 'ativo' : '';
+  $('btnMic').disabled = !micReal;
+  $('btnSom').textContent = surdo ? '🔈 Sem som' : '🔊 Som';
+  $('btnSom').className = surdo ? 'ativo' : '';
+  $('btnTela').textContent = tela ? '⏹️ Parar transmissão' : '🖥️ Transmitir tela';
+  $('btnTela').className = tela ? 'ligado' : '';
+  $('qualidade').disabled = !!tela;
+  marcarMudo('eu', mutado);
+}
+
+$('btnMic').onclick = () => {
+  mutado = !mutado;
+  mic.getAudioTracks().forEach(t => t.enabled = !mutado);
+  paraTodos({ t: 'mudo', mutado });
+  atualizarBotoes();
+};
+$('btnSom').onclick = () => {
+  surdo = !surdo;
+  pares.forEach(p => p.audio && (p.audio.muted = surdo));
+  document.querySelectorAll('.tela:not(#t-eu) video').forEach(v => v.muted = surdo);
+  atualizarBotoes();
+};
+$('btnTela').onclick = alternarTela;
+$('btnLink').onclick = async () => {
+  try { await navigator.clipboard.writeText(location.href); aviso('Link copiado. Mande para os amigos.'); }
+  catch { aviso('Copie este link: ' + location.href); }
+};
+$('chat').onsubmit = e => {
+  e.preventDefault();
+  const texto = $('texto').value.trim();
+  if (!texto) return;
+  paraTodos({ t: 'chat', texto });
+  mensagem(meuNome, texto);
+  $('texto').value = '';
+};
+document.addEventListener('click', () => {
+  ctx?.resume();
+  pares.forEach(p => p.audio?.play().catch(() => {}));
+});
+$('btnSair').onclick = () => location.reload();
+addEventListener('pagehide', () => {
+  paraTodos({ t: 'tchau' });
+  diretorio?.destroy();
+  peer?.destroy();
+});
+</script>
+</body>
+</html>
