@@ -17,6 +17,10 @@ button{cursor:pointer}button:hover{filter:brightness(1.2)}button:disabled{opacit
 #entrada{height:100%;overflow:auto;display:grid;place-items:safe center;padding:16px}
 #entrada form{background:#2b2d31;padding:28px;border-radius:14px;width:100%;max-width:360px;display:grid;gap:12px}
 #novidade{position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:9;width:max-content;max-width:calc(100% - 24px);display:flex;align-items:center;gap:12px;background:#248046;padding:8px 8px 8px 16px;border-radius:10px;box-shadow:0 4px 16px #0008}
+#titulo{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:14px;overflow-wrap:anywhere}
+#btnRenomear{flex:none;padding:4px 8px}
+#ajusteCorte{display:grid;gap:4px;margin:12px 0;font-size:13px}
+#ajusteCorte input{padding:0;width:100%}#ajusteCorte small{color:#949ba4}
 #salvas,#nova{display:grid;gap:6px}
 #salvas{padding-bottom:16px;border-bottom:1px solid #4e5058}
 #nova{margin:4px 0 8px}
@@ -36,6 +40,7 @@ h2{font-size:12px;text-transform:uppercase;color:#949ba4;margin-bottom:10px}
 #palco{padding:12px;overflow:auto;display:flex;flex-wrap:wrap;gap:12px;align-content:safe center;justify-content:center;min-height:0}
 .tela{position:relative;flex:1 1 420px;max-width:100%;background:#000;border-radius:10px;overflow:hidden;cursor:pointer}
 .tela video{width:100%;max-height:75vh;display:block}
+.tela button{position:absolute;right:8px;top:8px;background:#000b;padding:6px 10px;font-size:13px}
 .tela span{position:absolute;left:8px;bottom:8px;background:#000b;padding:3px 8px;border-radius:6px;font-size:13px}
 #seletor{flex-basis:100%;display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
 #vazio{color:#949ba4;text-align:center}
@@ -65,7 +70,7 @@ h2{font-size:12px;text-transform:uppercase;color:#949ba4;margin-bottom:10px}
 </div>
 
 <div id="sala" hidden>
-  <aside><h2>Na call</h2><div id="pessoas"></div><small class="versao"></small></aside>
+  <aside><div id="titulo"><b id="nomeCall"></b><button type="button" id="btnRenomear" title="Mudar o nome da call" aria-label="Mudar o nome da call" hidden>✏️</button></div><h2>Na call</h2><div id="pessoas"></div><label id="ajusteCorte" hidden>Corte de teclado<input type="range" id="corte" min="-60" max="-25" step="1"><small>Direita corta mais. Se sua voz falhar, puxe para a esquerda.</small></label><small class="versao"></small></aside>
   <main id="palco"><div id="seletor" hidden></div><p id="vazio">Ninguém está transmitindo.<br>Clique em "Transmitir tela" para começar.</p></main>
   <section id="lateral">
     <h2>Chat</h2>
@@ -89,7 +94,7 @@ h2{font-size:12px;text-transform:uppercase;color:#949ba4;margin-bottom:10px}
 
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
-const VERSAO = '15/12 20:34'; // mudar a cada atualização: é o que dispara o aviso
+const VERSAO = '15/12 20:49'; // mudar a cada atualização: é o que dispara o aviso
 const $ = id => document.getElementById(id);
 // Servidor de retransmissão (TURN): usado só quando a conexão direta falha.
 const USUARIO = '4985f2b9871434abcf850e52', SENHA = '0JLKo+Y6Fal1oxqt';
@@ -108,7 +113,7 @@ let peer, diretorio, idSala, meuNome, mic, micReal, tela, ctx;
 let mutado = false, surdo = false, entrou = false;
 
 // call salva escolhida; o campo de call nova, quando preenchido, tem prioridade
-const convite = decodeURIComponent(location.hash.slice(1));
+let convite = decodeURIComponent(location.hash.slice(1));
 let selecionada = lerSalvas().includes(convite) ? convite : convite ? null : lerSalvas()[0] || null;
 $('codigo').value = selecionada ? '' : convite || 'galera';
 $('apelido').value = guardado('apelido') || '';
@@ -121,18 +126,50 @@ function lerSalvas() {
   } catch { return []; }
 }
 
+// nome de exibição de cada call; o código (e o link) nunca muda
+function lerTodas() {
+  try { return JSON.parse(guardado('infoCalls')) || {}; } catch { return {}; }
+}
+const lerInfo = codigo => lerTodas()[codigo] || {};
+function salvarInfo(codigo, dados) {
+  const todas = lerTodas();
+  if (dados) todas[codigo] = { ...todas[codigo], ...dados };
+  else delete todas[codigo];
+  guardado('infoCalls', JSON.stringify(todas));
+}
+
+let salaAtual, info = {}, callNova = false;
+
+function mostrarTitulo() {
+  $('nomeCall').textContent = info.nome || salaAtual;
+  $('btnRenomear').hidden = !info.dono;
+  document.title = (info.nome || salaAtual) + ' · Call da Galera';
+}
+
+// fica valendo o nome mudado mais recentemente
+function receberNome(nome, hora) {
+  if (typeof nome !== 'string' || !nome.trim() || !(hora > (info.hora || 0))) return;
+  info.nome = nome.trim().slice(0, 40);
+  info.hora = hora;
+  salvarInfo(salaAtual, { nome: info.nome, hora });
+  mostrarTitulo();
+  aviso('Nome da call: ' + info.nome);
+}
+
 function mostrarSalvas() {
   const lista = lerSalvas();
   $('salvas').hidden = !lista.length;
   $('listaSalvas').replaceChildren(...lista.map(codigo => {
     const linha = document.createElement('div');
     linha.className = 'salva';
-    const nome = Object.assign(document.createElement('button'), { type: 'button', textContent: codigo, className: !$('codigo').value.trim() && selecionada === codigo ? 'primario' : '' });
+    const nome = Object.assign(document.createElement('button'), { type: 'button', textContent: lerInfo(codigo).nome || codigo, className: !$('codigo').value.trim() && selecionada === codigo ? 'primario' : '' });
     nome.onclick = () => { selecionada = codigo; $('codigo').value = ''; mostrarSalvas(); };
     const lixo = Object.assign(document.createElement('button'), { type: 'button', textContent: '🗑️', title: 'Excluir call' });
-    lixo.setAttribute('aria-label', 'Excluir call ' + codigo);
+    lixo.setAttribute('aria-label', 'Excluir call ' + (lerInfo(codigo).nome || codigo));
     lixo.onclick = () => {
-      if (!confirm('Excluir a call "' + codigo + '" da sua lista?')) return;
+      if (!confirm('Excluir a call "' + (lerInfo(codigo).nome || codigo) + '" da sua lista?')) return;
+      salvarInfo(codigo, null);
+      if (location.hash.slice(1) === codigo) { history.replaceState(null, '', location.pathname); convite = ''; }
       guardado('calls', JSON.stringify(lerSalvas().filter(c => c !== codigo)));
       if (selecionada === codigo) selecionada = lerSalvas()[0] || null;
       if (!selecionada && !$('codigo').value) $('codigo').value = 'galera';
@@ -157,6 +194,10 @@ $('formEntrar').onsubmit = async e => {
   const codigo = ($('codigo').value.trim() || selecionada || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
   if (!meuNome || !codigo) return $('status').textContent = 'Escolha uma call salva ou digite um nome.';
   guardado('apelido', meuNome);
+  salaAtual = codigo;
+  info = lerInfo(codigo);
+  // quem criou: entrou numa call que não tinha salva, sem link de convite, e não havia ninguém
+  callNova = !lerSalvas().includes(codigo) && convite !== codigo;
   guardado('calls', JSON.stringify([codigo, ...lerSalvas().filter(c => c !== codigo)]));
   idSala = 'callgalera-' + codigo;
   history.replaceState(null, '', '#' + codigo);
@@ -181,6 +222,7 @@ $('formEntrar').onsubmit = async e => {
     $('entrada').hidden = true;
     $('sala').hidden = false;
     criarCartao('eu', meuNome + ' (você)');
+    mostrarTitulo();
     medirVoz(mic, $('p-eu'));
     aviso('Você está na sala: ' + codigo);
     atualizarBotoes();
@@ -241,6 +283,13 @@ function assumirSala() {
   if (diretorio) return;
   const d = new Peer(idSala, OPCOES);
   diretorio = d;
+  d.on('open', () => {
+    if (!callNova || pares.size) return;
+    callNova = false;
+    info.dono = true;
+    salvarInfo(salaAtual, { dono: true });
+    mostrarTitulo();
+  });
   d.on('connection', c => c.on('open', () => {
     vistos.set(c.peer, Date.now());
     c.send({ ids: membros() });
@@ -268,13 +317,15 @@ function ligarDados(conn) {
   const id = conn.peer, p = par(id);
   p.dados = conn;
   conn.on('open', () => {
-    conn.send({ t: 'oi', nome: meuNome, mutado, surdo });
+    conn.send({ t: 'oi', nome: meuNome, mutado, surdo, nomeCall: info.nome, hora: info.hora });
     if (tela) enviarTela(id);
   });
   conn.on('data', m => {
     if (pares.get(id) !== p) return;
     p.visto = Date.now();
     if (m.t === 'oi') {
+      callNova = false;
+      receberNome(m.nomeCall, m.hora);
       p.nome = String(m.nome).slice(0, 24);
       criarCartao(id, p.nome);
       marcarMudo(id, m.mutado, m.surdo);
@@ -283,6 +334,7 @@ function ligarDados(conn) {
       aviso(p.nome + ' está na call.');
     }
     if (m.t === 'mudo') marcarMudo(id, m.mutado, m.surdo);
+    if (m.t === 'nomecall') receberNome(m.nomeCall, m.hora);
     if (m.t === 'chat') mensagem(p.nome, String(m.texto).slice(0, 500));
     if (m.t === 'fimtela') { p.telaIn?.close(); p.telaIn = null; removerTela(id); }
     if (m.t === 'tchau') remover(id);
@@ -374,7 +426,38 @@ function medirVoz(stream, el) {
 // Supressor de ruído por IA (RNNoise). O que vai para a call sai de "saidaMic",
 // então dá para ligar e desligar sem refazer as conexões.
 const RUIDO = 'https://unpkg.com/@sapphi-red/web-noise-suppressor@0.3.5/dist/';
-let fonteMic, filtro, saidaMic;
+let fonteMic, filtro, corte, saidaMic;
+$('corte').value = guardado('corte') || -45;
+
+// Porta de ruído: só abre se o som durar mais que um clique de tecla.
+// O áudio sai 50 ms atrasado para o começo das palavras não ser cortado.
+const PORTA = `
+registerProcessor('porta', class extends AudioWorkletProcessor {
+  static get parameterDescriptors() { return [{ name: 'limiar', defaultValue: -45, automationRate: 'k-rate' }]; }
+  constructor() {
+    super();
+    this.atraso = new Float32Array(Math.round(sampleRate * 0.05));
+    this.pos = 0; this.duracao = 0; this.espera = 0; this.ganho = 0;
+  }
+  process([entradas], [saidas], { limiar }) {
+    const x = entradas[0], y = saidas[0];
+    let soma = 0;
+    if (x) for (const v of x) soma += v * v;
+    const bloco = y.length / sampleRate;
+    const alto = 10 * Math.log10(soma / y.length + 1e-12) > limiar[0];
+    this.duracao = alto ? Math.min(this.duracao + bloco, 0.1) : Math.max(this.duracao - 2 * bloco, 0);
+    if (alto && this.duracao >= 0.035) this.espera = 0.3;
+    else this.espera -= bloco;
+    const alvo = this.espera > 0 ? 1 : 0;
+    for (let i = 0; i < y.length; i++) {
+      this.ganho += (alvo - this.ganho) * (alvo ? 0.01 : 0.001);
+      y[i] = this.atraso[this.pos] * this.ganho;
+      this.atraso[this.pos] = x ? x[i] : 0;
+      this.pos = (this.pos + 1) % this.atraso.length;
+    }
+    return true;
+  }
+});`;
 let suprimir = guardado('supressor') !== 'nao';
 
 async function prepararSupressor(bruto) {
@@ -389,6 +472,9 @@ async function prepararSupressor(bruto) {
       channelCount: 1, channelCountMode: 'explicit', outputChannelCount: [1],
       processorOptions: { maxChannels: 1, wasmBinary }
     });
+    await ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([PORTA], { type: 'application/javascript' })));
+    corte = new AudioWorkletNode(ctx, 'porta', { channelCount: 1, channelCountMode: 'explicit', outputChannelCount: [1] });
+    corte.parameters.get('limiar').value = +$('corte').value;
     fonteMic = ctx.createMediaStreamSource(bruto);
     saidaMic = ctx.createMediaStreamDestination();
     ligarSupressor();
@@ -403,7 +489,8 @@ async function prepararSupressor(bruto) {
 function ligarSupressor() {
   fonteMic.disconnect();
   filtro.disconnect();
-  if (suprimir) fonteMic.connect(filtro).connect(saidaMic);
+  corte.disconnect();
+  if (suprimir) fonteMic.connect(filtro).connect(corte).connect(saidaMic);
   else fonteMic.connect(saidaMic);
 }
 
@@ -432,12 +519,16 @@ async function alternarTela() {
   try {
     tela = await navigator.mediaDevices.getDisplayMedia({
       video: { height: { ideal: altura }, frameRate: { ideal: fps } },
-      audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }
+      // restrictOwnAudio tira da transmissão o som deste app (as vozes da call)
+      audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, restrictOwnAudio: true }
     });
   } catch { return; }
   const video = tela.getVideoTracks()[0];
   video.contentHint = fps > 30 ? 'motion' : 'detail';
   video.onended = pararTela;
+  const somTela = tela.getAudioTracks()[0];
+  if (somTela && video.getSettings().displaySurface === 'monitor' && somTela.getSettings().restrictOwnAudio !== true)
+    aviso('Seu navegador pode estar enviando as vozes da call junto com a tela. Atualize o navegador ou transmita sem áudio.');
   mostrarTela('eu', tela, 'Sua tela');
   pares.forEach((p, id) => p.dados?.open && enviarTela(id));
   atualizarBotoes();
@@ -460,7 +551,14 @@ function mostrarTela(id, stream, nome) {
     el.id = 't-' + id;
     el.className = 'tela';
     el.title = 'Clique para assistir só esta, duplo clique para tela cheia';
-    el.innerHTML = '<video autoplay playsinline></video><span></span>';
+    el.innerHTML = '<video autoplay playsinline></video><span></span><button type="button" hidden></button>';
+    const som = el.querySelector('button');
+    som.onclick = e => {
+      e.stopPropagation();
+      silenciadas.has(id) ? silenciadas.delete(id) : silenciadas.add(id);
+      atualizarSelecao();
+    };
+    som.ondblclick = e => e.stopPropagation();
     el.onclick = e => { if (e.detail === 1) escolher(escolhida === id ? null : id); };
     el.ondblclick = () => document.fullscreenElement ? document.exitFullscreen() : el.requestFullscreen?.();
     $('palco').append(el);
@@ -470,6 +568,7 @@ function mostrarTela(id, stream, nome) {
   if (v.srcObject !== stream) v.srcObject = stream;
   v.play().catch(() => {});
   el.querySelector('span').textContent = nome;
+  el.querySelector('button').hidden = id === 'eu' || !stream.getAudioTracks().length;
   $('vazio').hidden = true;
   atualizarSelecao();
 }
@@ -480,6 +579,7 @@ function removerTela(id) {
   atualizarSelecao();
 }
 
+const silenciadas = new Set(); // transmissões que eu mutei
 let escolhida = null; // id da tela que estou assistindo (null = todas)
 
 function escolher(id) {
@@ -501,7 +601,9 @@ function atualizarSelecao() {
     ...telas.map(t => botao(t.querySelector('span').textContent, t.id.slice(2))));
   telas.forEach(t => {
     t.hidden = !!escolhida && t.id !== 't-' + escolhida;
-    t.querySelector('video').muted = t.id === 't-eu' || surdo || t.hidden;
+    const mutada = silenciadas.has(t.id.slice(2));
+    t.querySelector('video').muted = t.id === 't-eu' || surdo || t.hidden || mutada;
+    t.querySelector('button').textContent = mutada ? '🔇 Transmissão mutada' : '🔊 Som da transmissão';
   });
 }
 
@@ -523,6 +625,7 @@ function atualizarBotoes() {
   $('btnRuido').textContent = !filtro ? '🧹 Supressor indisponível' : ativo ? '🧹 Supressor ligado' : '🧹 Supressor desligado';
   $('btnRuido').className = ativo ? 'ligado' : '';
   $('btnRuido').disabled = !filtro;
+  $('ajusteCorte').hidden = !ativo;
   $('btnSom').textContent = surdo ? '🔈 Sem som' : '🔊 Som';
   $('btnSom').className = surdo ? 'ativo' : '';
   $('btnTela').textContent = tela ? '⏹️ Parar transmissão' : '🖥️ Transmitir tela';
@@ -542,6 +645,10 @@ $('btnRuido').onclick = () => {
   guardado('supressor', suprimir ? 'sim' : 'nao');
   ligarSupressor();
   atualizarBotoes();
+};
+$('corte').oninput = () => {
+  corte.parameters.get('limiar').value = +$('corte').value;
+  guardado('corte', $('corte').value);
 };
 $('btnSom').onclick = () => {
   surdo = !surdo;
@@ -599,6 +706,13 @@ $('novidade').querySelector('button').onclick = async () => {
   location.reload();
 };
 
+$('btnRenomear').onclick = () => {
+  const nome = prompt('Novo nome da call:', info.nome || salaAtual)?.trim().slice(0, 40);
+  if (!nome) return;
+  const hora = Date.now();
+  receberNome(nome, hora);
+  paraTodos({ t: 'nomecall', nomeCall: nome, hora });
+};
 $('btnSair').onclick = () => location.reload();
 addEventListener('pagehide', () => {
   paraTodos({ t: 'tchau' });
