@@ -9,76 +9,103 @@
 <meta name="theme-color" content="#1e1f22">
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
-:root{--fundo:#12111c;--painel:#1b1a2a;--caixa:#2b2940;--destaque:#7c5cff;--texto:#ecebf5;--fraco:#9c99b5}
-body{font:15px system-ui,sans-serif;background:radial-gradient(circle at 20% 0,#251d45,var(--fundo) 55%);color:var(--texto);height:100vh;height:100dvh;overflow:hidden}
+:root{--fundo:#0e0b1f;--painel:#1a1638;--caixa:#2a2456;--borda:#3d3580;--texto:#f3f1ff;--fraco:#a9a3d6;--violeta:#8b5cf6;--ciano:#22d3ee;--rosa:#f472b6;--verde:#22c55e;--vermelho:#ef4444;--amarelo:#fbbf24}
+body{font:15px system-ui,sans-serif;background:radial-gradient(circle at 10% 0,#4c1d95 0,transparent 45%),radial-gradient(circle at 95% 100%,#0e7490 0,transparent 45%),radial-gradient(circle at 90% 5%,#831843 0,transparent 35%),var(--fundo);color:var(--texto);height:100vh;height:100dvh;overflow:hidden}
 [hidden]{display:none!important}
-input,select,button{font:inherit;color:inherit;border:0;border-radius:10px;padding:10px 14px;background:var(--caixa)}
-button{cursor:pointer;transition:transform .15s,filter .15s,background .25s}button:hover{filter:brightness(1.25);transform:translateY(-2px)}button:active{transform:scale(.96)}
-button:disabled{opacity:.5;cursor:default;transform:none}
-input[type=range]{accent-color:var(--destaque);background:none;padding:0}
-.primario{background:linear-gradient(135deg,#7c5cff,#4f7cff)}.ativo{background:#da373c}.ligado{background:#1f8a55}
-#entrada{height:100%;overflow:auto;display:grid;place-items:safe center;padding:16px}
-#entrada form{background:var(--painel);padding:28px;border-radius:18px;width:100%;max-width:360px;display:grid;gap:12px;box-shadow:0 20px 60px #0008;animation:surgir .35s}
-@keyframes surgir{from{opacity:0;transform:translateY(12px) scale(.98)}}
-@keyframes pulso{50%{box-shadow:0 0 0 5px #2ecc7144}}
-#novidade,#toast{position:fixed;left:50%;transform:translateX(-50%);z-index:9;width:max-content;max-width:calc(100% - 24px);border-radius:12px;box-shadow:0 4px 16px #0008;animation:aparecer .25s}
+input,select,button{font:inherit;color:inherit;border:1px solid var(--borda);border-radius:12px;padding:10px 14px;background:var(--caixa)}
+input:focus,select:focus{outline:2px solid var(--ciano);outline-offset:1px}
+button{cursor:pointer;transition:transform .15s,filter .15s,background .25s,box-shadow .25s}button:hover{filter:brightness(1.2);transform:translateY(-2px)}button:active{transform:scale(.96)}
+button:disabled{opacity:.45;cursor:default;transform:none;filter:none}
+input[type=range]{accent-color:var(--ciano);background:none;border:0;padding:0}
+.primario{background:linear-gradient(135deg,#8b5cf6,#3b82f6);border-color:#a78bfa;font-weight:600}
+.ativo{background:linear-gradient(135deg,#ef4444,#be123c);border-color:#fb7185}
+.ligado{background:linear-gradient(135deg,#16a34a,#0d9488);border-color:#4ade80}
+h1{font-size:24px;text-align:center;margin:-28px -28px 4px;padding:22px;border-radius:19px 19px 0 0;background:linear-gradient(120deg,#7c3aed,#db2777 55%,#f59e0b)}
+h2{font-size:12px;letter-spacing:.08em;text-transform:uppercase;margin-bottom:10px;padding-bottom:8px;border-bottom:2px solid currentColor}
+aside h2{color:var(--violeta)}#lateral h2{color:var(--rosa)}
+#entrada{height:100%;overflow:auto;display:grid;place-items:safe center;align-content:safe center;gap:16px;padding:16px}
+#entrada form{background:var(--painel);border:1px solid var(--borda);padding:28px;border-radius:20px;width:100%;max-width:380px;display:grid;gap:12px;box-shadow:0 24px 70px #000a,0 0 40px #7c3aed33;animation:surgir .35s}
+#salvas small,.rotulo{color:var(--ciano);font-weight:700;text-transform:uppercase;font-size:12px;letter-spacing:.08em}
+@keyframes surgir{from{opacity:0;transform:translateY(14px) scale(.97)}}
 @keyframes aparecer{from{opacity:0}}
-#novidade{top:10px;display:flex;align-items:center;gap:12px;background:#1f8a55;padding:8px 8px 8px 16px}
-#toast{bottom:84px;background:#3a3757;padding:10px 16px}
-#titulo{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:14px;overflow-wrap:anywhere}
-#btnRenomear{flex:none;padding:4px 8px}
-#supressor{display:flex;flex-direction:column;gap:4px}
-#ajusteCorte{display:grid;justify-items:center;font-size:10px;line-height:1.2;color:var(--fraco)}
-#ajusteCorte input{width:110px;height:14px}
-#salvas,#nova{display:grid;gap:6px}
-#previa{display:grid;gap:8px;padding:10px 12px;border:1px solid #4a4765;border-radius:12px;font-size:13px;overflow-wrap:anywhere}
-#previaChat{max-height:18vh;overflow:auto;border-top:1px solid #4a4765;padding-top:8px;color:var(--fraco)}
-.salva .qtd{float:right;margin-left:8px;opacity:.85}
-#nova{margin:14px 0 6px;padding-top:18px;border-top:1px solid #4a4765}
-#btnSom svg{width:18px;height:18px;vertical-align:-3px}
-.mudo{display:flex;flex:none;gap:4px}.mudo svg{width:18px;height:18px}
-#listaSalvas{display:grid;gap:6px;max-height:30vh;overflow:auto}
+@keyframes pulso{50%{box-shadow:0 0 0 6px #22c55e44}}
+#novidade,#toast{position:fixed;left:50%;transform:translateX(-50%);z-index:9;width:max-content;max-width:calc(100% - 24px);border-radius:14px;box-shadow:0 6px 24px #000a;animation:aparecer .25s}
+#novidade{top:10px;display:flex;align-items:center;gap:12px;background:linear-gradient(135deg,#16a34a,#0d9488);padding:8px 8px 8px 16px}
+#toast{bottom:104px;background:#312a66;border:1px solid var(--ciano);padding:10px 16px}
+#salvas{display:grid;gap:8px}
+#listaSalvas{display:grid;gap:8px;max-height:26vh;overflow:auto;padding:2px}
 .salva{display:flex;gap:6px}
-.salva button:first-child{flex:1;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#sala{height:100%;display:grid;grid-template:minmax(0,1fr) auto/220px 1fr 280px}
-aside,#lateral{background:var(--painel);padding:12px;overflow:auto;min-height:0}
-h2{font-size:12px;text-transform:uppercase;color:var(--fraco);margin-bottom:10px}
-.pessoa{padding:6px;border-radius:10px;display:grid;gap:6px;animation:surgir .3s}
+.salva button:first-child{flex:1;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border-left:4px solid var(--ciano)}
+.salva .qtd{float:right;margin-left:8px;background:#0006;border-radius:20px;padding:0 8px;font-size:13px}
+#previa{display:grid;gap:8px;padding:10px 12px;background:#0e749022;border:1px solid #22d3ee66;border-radius:12px;font-size:13px;overflow-wrap:anywhere}
+#previaChat{max-height:16vh;overflow:auto;border-top:1px solid #22d3ee44;padding-top:8px;color:var(--fraco)}
+#nova{display:grid;gap:6px;margin:12px 0 4px;padding-top:16px;border-top:2px dashed var(--borda)}
+#btnNova{border-color:var(--rosa)}
+#sala{height:100%;display:grid;grid-template:minmax(0,1fr) auto/230px minmax(0,1fr) 290px;gap:10px;padding:10px}
+aside,#lateral,#palco,#barra{background:#1a1638e6;border:1px solid var(--borda);border-radius:16px;min-height:0}
+aside{padding:12px;overflow:auto;border-top:3px solid var(--violeta)}
+#palco{border-top:3px solid var(--ciano);padding:12px;overflow:auto;display:flex;flex-wrap:wrap;gap:12px;align-content:safe center;justify-content:center}
+#lateral{padding:12px;display:flex;flex-direction:column;border-top:3px solid var(--rosa)}
+#titulo{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:14px;padding:10px 12px;border-radius:12px;background:linear-gradient(135deg,#7c3aed55,#db277755);overflow-wrap:anywhere}
+#btnRenomear{flex:none;padding:4px 8px}
+.pessoa{padding:8px;margin-bottom:6px;border-radius:12px;background:#ffffff0a;border:1px solid #ffffff12;display:grid;gap:8px;animation:surgir .3s}
 .linha{display:flex;align-items:center;gap:8px}
-.pessoa:not(#p-eu) .linha{cursor:pointer}.pessoa:not(#p-eu):hover{background:var(--caixa)}
-.avatar{width:36px;height:36px;flex:none;border-radius:50%;background:linear-gradient(135deg,#7c5cff,#4f7cff);display:grid;place-items:center;font-weight:700;border:3px solid transparent}
-.falando .avatar{border-color:#2ecc71;animation:pulso 1s infinite}
+.pessoa:not(#p-eu) .linha{cursor:pointer}.pessoa:not(#p-eu):hover{background:var(--caixa);border-color:var(--violeta)}
+.avatar{width:36px;height:36px;flex:none;border-radius:50%;background:hsl(var(--tom,255) 65% 52%);display:grid;place-items:center;font-weight:700;border:3px solid transparent}
+.falando{border-color:var(--verde)!important;background:#22c55e1c!important}
+.falando .avatar{border-color:#4ade80;animation:pulso 1s infinite}
 .nome{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pessoa input{width:100%}
-#palco{padding:12px;overflow:auto;display:flex;flex-wrap:wrap;gap:12px;align-content:safe center;justify-content:center;min-height:0}
-.tela{position:relative;flex:1 1 420px;max-width:100%;background:#000;border-radius:14px;overflow:hidden;cursor:pointer;animation:aparecer .3s}
-.tela video{width:100%;max-height:75vh;display:block;object-fit:contain}
+#btnSom svg{width:18px;height:18px;vertical-align:-3px}
+.mudo{display:flex;flex:none;gap:4px}.mudo svg{width:18px;height:18px}
+.tela{position:relative;flex:1 1 420px;max-width:100%;background:#000;border:2px solid var(--borda);border-radius:14px;overflow:hidden;cursor:pointer;animation:aparecer .3s}
+.tela video{width:100%;max-height:72vh;display:block;object-fit:contain}
 .tela.semprevia video{visibility:hidden}
 .tela.semprevia::after{content:"Você está transmitindo (prévia desligada no modo desempenho)";position:absolute;inset:0;display:grid;place-items:center;padding:16px;text-align:center;color:var(--fraco)}
 .controles{position:absolute;right:8px;top:8px;display:grid;justify-items:end;gap:6px}
-.controles button,.cheia{background:#000b;padding:6px 10px;font-size:13px}
+.controles button,.cheia{background:#000c;padding:6px 10px;font-size:13px}
 .controles input{width:150px;cursor:pointer}
 .cheia{position:absolute;right:8px;bottom:8px;z-index:1}
-.tela:fullscreen{border-radius:0;display:flex;align-items:center;justify-content:center;animation:none}
+.tela:fullscreen{border:0;border-radius:0;display:flex;align-items:center;justify-content:center;animation:none}
 .tela:fullscreen video{width:100%;height:100%;max-height:none}
-.tela span{position:absolute;left:8px;bottom:8px;background:#000b;padding:3px 8px;border-radius:6px;font-size:13px}
+.tela span{position:absolute;left:8px;bottom:8px;background:#000c;padding:3px 10px;border-radius:20px;font-size:13px}
 #seletor{flex-basis:100%;display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
-#vazio{color:var(--fraco);text-align:center}
-#lateral{display:flex;flex-direction:column}
+#vazio{color:var(--fraco);text-align:center;border:2px dashed var(--borda);border-radius:16px;padding:32px 24px}
 #mensagens{flex:1;overflow:auto;min-height:0;overflow-wrap:anywhere}
-#mensagens p{margin-bottom:6px;animation:aparecer .25s}
+#mensagens p{margin-bottom:8px;padding:8px 10px;border-radius:12px;background:#ffffff0d;border-left:3px solid hsl(var(--tom,255) 70% 62%);animation:aparecer .25s}
+#mensagens b{color:hsl(var(--tom,255) 85% 75%)}
 #chat input{width:100%;margin-top:8px}
-#barra{grid-column:1/-1;display:grid;grid-template-columns:220px 1fr 220px;align-items:end;gap:10px;background:#16152300;padding:10px;border-top:1px solid #ffffff12}
+#barra{grid-column:1/-1;display:grid;grid-template-columns:220px 1fr 240px;align-items:end;gap:10px;padding:10px 12px}
 #botoes{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:flex-end}
-#conexao{display:grid;gap:6px;justify-items:start;font-size:13px}
-#estado::before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;background:var(--cor,#e2b714)}
+#supressor{display:flex;flex-direction:column;gap:4px}
+#ajusteCorte{display:grid;justify-items:center;font-size:10px;line-height:1.2;color:var(--fraco)}
+#ajusteCorte input{width:110px;height:14px}
+#conexao{display:flex;align-items:center;gap:10px;font-size:13px}
+#btnLink{width:100%;margin-bottom:14px;padding:7px;font-size:13px;border-color:var(--ciano)}
+dialog{margin:auto;width:min(340px,calc(100% - 24px));padding:20px;color:var(--texto);background:var(--painel);border:1px solid var(--violeta);border-radius:18px;box-shadow:0 24px 70px #000c}
+dialog::backdrop{background:#000a}
+dialog h3{margin-bottom:14px}
+dialog button{display:block;width:100%;text-align:left;margin-top:8px}
+dialog small{display:block;color:#d6d3f5}
+#estado::before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;background:var(--cor,#e2b714);box-shadow:0 0 8px var(--cor,#e2b714)}
 #btnDiag{font-size:12px;padding:4px 8px}
-#barra .versao{text-align:right;color:var(--fraco);font-size:12px}
+#canto{display:grid;justify-items:end;gap:6px}
+#canto .versao{color:var(--fraco);font-size:12px;text-align:right}
+/* chave do modo desempenho */
+.chave{display:flex;align-items:center;gap:10px;border-radius:40px;padding:8px 10px 8px 16px;border:2px solid var(--amarelo);background:var(--painel);font-weight:700;white-space:nowrap}
+.chave i{width:46px;height:24px;border-radius:24px;background:#5b5685;position:relative;transition:background .25s}
+.chave i::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:left .25s}
+.chave[aria-checked=true]{border-color:#4ade80;background:#14532d;box-shadow:0 0 18px #22c55e88}
+.chave[aria-checked=true] i{background:var(--verde)}
+.chave[aria-checked=true] i::after{left:25px}
+#entrada .chave{position:fixed;top:16px;right:16px}
 body.leve{background:var(--fundo)}
 body.leve *{animation:none!important;transition:none!important;box-shadow:none!important}
 body.leve button:hover,body.leve button:active{transform:none}
-body.leve .primario,body.leve .avatar{background:#6a55e0}
-@media(max-width:800px){#sala{grid-template:auto minmax(0,1fr) 150px auto/1fr}aside{max-height:24vh}#barra{grid-template-columns:1fr 1fr}#botoes{grid-column:1/-1;grid-row:1}}
+body.leve h1,body.leve #titulo{background:#4c2a9e}
+body.leve .primario{background:#6a48e0}
+@media(max-width:700px){#entrada .chave{position:static}}
+@media(max-width:800px){#sala{grid-template:auto minmax(0,1fr) 150px auto/minmax(0,1fr);gap:6px;padding:6px}aside{max-height:24vh}#barra{grid-template-columns:1fr 1fr}#botoes{grid-column:1/-1;grid-row:1}}
 </style>
 </head>
 <body>
@@ -86,6 +113,14 @@ body.leve .primario,body.leve .avatar{background:#6a55e0}
 <div id="novidade" hidden><span></span><button type="button">Atualizar agora</button></div>
 
 <div id="toast" hidden></div>
+
+<dialog id="escolhaTela" aria-labelledby="tituloTela">
+  <h3 id="tituloTela">Qual qualidade transmitir?</h3>
+  <button type="button" data-q="720,30,2500000">720p 30fps<small>Mais leve para o PC e a internet</small></button>
+  <button type="button" data-q="720,60,4000000">720p 60fps<small>Mais fluido, bom para jogos</small></button>
+  <button type="button" data-q="1080,60,6000000">1080p 60fps<small>Mais nítido e mais pesado</small></button>
+  <button type="button" data-q="">Cancelar</button>
+</dialog>
 
 <div id="entrada">
   <form id="formEntrar">
@@ -96,43 +131,36 @@ body.leve .primario,body.leve .avatar{background:#6a55e0}
     <button class="primario" id="btnEntrar">Entrar na call</button>
     <div id="nova"><button type="button" id="btnNova">➕ Criar outra call</button><input id="codigo" placeholder="Nome da nova call" aria-label="Nome da nova call" maxlength="40" hidden></div>
     <button type="button" id="btnInstalar" hidden>💻 Instalar o app</button>
-    <button type="button" class="btnLeve"></button>
     <small id="status">Use o mesmo código que seus amigos.</small>
     <small class="versao"></small>
   </form>
+  <button type="button" class="btnLeve chave" role="switch" aria-checked="false">⚡ Modo desempenho<i></i></button>
 </div>
 
 <div id="sala" hidden>
-  <aside><div id="titulo"><b id="nomeCall"></b><button type="button" id="btnRenomear" title="Mudar o nome da call" aria-label="Mudar o nome da call" hidden>✏️</button></div><h2>Na call</h2><div id="pessoas"></div></aside>
-  <main id="palco"><div id="seletor" hidden></div><p id="vazio">Ninguém está transmitindo.<br>Clique em "Transmitir tela" para começar.</p></main>
+  <aside><div id="titulo"><b id="nomeCall"></b><button type="button" id="btnRenomear" title="Mudar o nome da call" aria-label="Mudar o nome da call" hidden>✏️</button></div><button type="button" id="btnLink">🔗 Copiar convite</button><h2>Na call</h2><div id="pessoas"></div></aside>
+  <main id="palco"><div id="seletor" hidden></div><p id="vazio">Ninguém está transmitindo.<br>Clique em "Transmitir" para começar.</p></main>
   <section id="lateral">
     <h2>Chat</h2>
     <div id="mensagens"></div>
     <form id="chat"><input id="texto" placeholder="Mensagem" maxlength="500" autocomplete="off"></form>
   </section>
   <div id="barra">
-    <div id="conexao"><span id="estado">Conectando…</span><button type="button" id="btnDiag">📋 Copiar diagnóstico</button></div>
+    <div id="conexao"><span id="estado">Conectando…</span><button type="button" id="btnDiag" title="Copiar diagnóstico" aria-label="Copiar diagnóstico">📋</button></div>
     <div id="botoes">
       <button id="btnMic">🎙️ Microfone</button>
       <button id="btnSom">🎧 Som</button>
       <div id="supressor"><label id="ajusteCorte" hidden title="Direita corta mais. Se sua voz falhar, puxe para a esquerda.">Nível do supressor<input type="range" id="corte" min="-60" max="-25" step="1"></label><button id="btnRuido">🧹 Supressor</button></div>
-      <button id="btnTela">🖥️ Transmitir tela</button>
-      <select id="qualidade" title="Qualidade da transmissão">
-        <option value="720,30,2500000">720p 30fps</option>
-        <option value="720,60,4000000" selected>720p 60fps</option>
-        <option value="1080,60,6000000">1080p 60fps</option>
-      </select>
-      <button id="btnLink">🔗 Copiar convite</button>
-      <button type="button" class="btnLeve"></button>
+      <button id="btnTela">🖥️ Transmitir</button>
       <button id="btnSair" class="ativo">📞 Sair</button>
     </div>
-    <small class="versao"></small>
+    <div id="canto"><button type="button" class="btnLeve chave" role="switch" aria-checked="false">⚡ Modo desempenho<i></i></button><small class="versao"></small></div>
   </div>
 </div>
 
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
-const VERSAO = '16/12 00:42'; // mudar a cada atualização: é o que dispara o aviso
+const VERSAO = '16/12 00:55'; // mudar a cada atualização: é o que dispara o aviso
 const $ = id => document.getElementById(id);
 // Servidor de retransmissão (TURN): usado só quando a conexão direta falha.
 const USUARIO = '4985f2b9871434abcf850e52', SENHA = '0JLKo+Y6Fal1oxqt';
@@ -149,10 +177,11 @@ let tentativas = 0; // consultas seguidas à sala sem resposta
 const pares = new Map(); // id -> {dados, voz, telaOut, telaIn, el, audio, visto}
 let peer, diretorio, idSala, meuNome, mic, micReal, tela, ctx;
 let mutado = false, surdo = false, entrou = false;
+let qualidade = '720,60,4000000'; // última escolhida
 
 // call escolhida na lista; o nome de uma call nova, quando digitado, tem prioridade
 let convite = decodeURIComponent(location.hash.slice(1));
-let selecionada = convite || lerSalvas()[0] || 'galera';
+let selecionada = null; // só entra na call que a pessoa clicar
 $('apelido').value = guardado('apelido') || '';
 
 // calls já usadas, a mais recente primeiro (ficam só neste computador)
@@ -193,10 +222,15 @@ function receberNome(nome, hora) {
   toast('Nome da call: ' + info.nome);
 }
 
+function callsVisiveis() {
+  const lista = [...new Set([convite, ...lerSalvas()].filter(Boolean))];
+  return lista.length ? lista : ['galera'];
+}
+
 function mostrarSalvas() {
   const salvas = lerSalvas();
   // convite novo (ou a call padrão) aparece na lista mesmo antes de ser salvo
-  const lista = salvas.includes(selecionada) ? salvas : [selecionada, ...salvas];
+  const lista = callsVisiveis();
   $('listaSalvas').replaceChildren(...lista.map(codigo => {
     const linha = document.createElement('div');
     linha.className = 'salva';
@@ -216,13 +250,15 @@ function mostrarSalvas() {
       salvarInfo(codigo, null);
       if (location.hash.slice(1) === codigo) { history.replaceState(null, '', location.pathname); convite = ''; }
       guardado('calls', JSON.stringify(lerSalvas().filter(c => c !== codigo)));
-      if (selecionada === codigo) selecionada = lerSalvas()[0] || 'galera';
+      if (selecionada === codigo) selecionada = null;
       mostrarSalvas();
     };
     linha.append(lixo);
     return linha;
   }));
-  $('btnEntrar').textContent = $('codigo').value.trim() ? 'Criar e entrar' : 'Entrar na call';
+  const nova = $('codigo').value.trim();
+  $('btnEntrar').textContent = nova ? 'Criar e entrar' : selecionada ? 'Entrar na call' : 'Clique em uma call';
+  $('btnEntrar').disabled = !nova && !selecionada;
   mostrarPrevia();
 }
 
@@ -232,7 +268,7 @@ const perguntas = {};
 let espia, entrando = false;
 
 function mostrarPrevia() {
-  $('previa').hidden = !!$('codigo').value.trim();
+  $('previa').hidden = !selecionada || !!$('codigo').value.trim();
   const s = situacao[selecionada];
   $('quem').textContent = !s ? 'Vendo quem está na call…'
     : s.antiga ? 'Tem gente na call, mas precisam atualizar o app para aparecer aqui.'
@@ -268,7 +304,7 @@ function espiar() {
     });
   }
   if (!espia.open) return;
-  for (const codigo of new Set([selecionada, ...lerSalvas().slice(0, 8)])) {
+  for (const codigo of callsVisiveis().slice(0, 8)) {
     perguntas[codigo]?.close();
     perguntas[codigo] = espia.connect('callgalera-' + codigo, { label: 'espiar' });
   }
@@ -299,8 +335,8 @@ $('formEntrar').onsubmit = async e => {
   e.preventDefault();
   if (!window.Peer) return $('status').textContent = 'Não carregou a biblioteca. Confira a internet ou o bloqueador de anúncios.';
   meuNome = $('apelido').value.trim();
-  const codigo = ($('codigo').value.trim() || selecionada).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-  if (!meuNome || !codigo) return $('status').textContent = 'Digite seu apelido e um nome de call.';
+  const codigo = ($('codigo').value.trim() || selecionada || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  if (!meuNome || !codigo) return $('status').textContent = 'Digite seu apelido e clique em uma call.';
   guardado('apelido', meuNome);
   entrando = true;
   espia?.destroy();
@@ -553,6 +589,7 @@ function criarCartao(id, nome) {
     if (s) medirVoz(s, el);
   }
   el.querySelector('.nome').textContent = nome;
+  el.querySelector('.avatar').style.setProperty('--tom', tom(nome.replace(' (você)', '')));
   el.querySelector('.avatar').textContent = nome[0]?.toUpperCase() || '?';
 }
 
@@ -697,7 +734,7 @@ async function enviarTela(id) {
   if (!p || !tela) return;
   p.telaOut?.close();
   p.telaOut = peer.call(id, tela, { metadata: { tipo: 'tela' } });
-  const [, , bitrate] = $('qualidade').value.split(',').map(Number);
+  const [, , bitrate] = qualidade.split(',').map(Number);
   const pc = p.telaOut.peerConnection;
   // os limites só podem ser aplicados depois que a conexão fecha
   pc.addEventListener('connectionstatechange', async () => {
@@ -730,10 +767,22 @@ async function usaRetransmissao(pc) {
   } catch { return false; }
 }
 
-async function alternarTela() {
+function alternarTela() {
   if (tela) return pararTela();
   if (!navigator.mediaDevices.getDisplayMedia) return toast('Este aparelho não permite transmitir tela. Use um computador.');
-  const [altura, fps] = $('qualidade').value.split(',').map(Number);
+  const sugerida = leve ? '720,30,2500000' : qualidade;
+  document.querySelectorAll('#escolhaTela [data-q]').forEach(b => b.classList.toggle('primario', b.dataset.q === sugerida));
+  $('escolhaTela').showModal();
+}
+document.querySelectorAll('#escolhaTela [data-q]').forEach(b => b.onclick = () => {
+  $('escolhaTela').close();
+  if (!b.dataset.q) return;
+  qualidade = b.dataset.q;
+  iniciarTela();
+});
+
+async function iniciarTela() {
+  const [altura, fps] = qualidade.split(',').map(Number);
   try {
     tela = await navigator.mediaDevices.getDisplayMedia({
       video: { height: { ideal: altura }, frameRate: { ideal: fps } },
@@ -849,11 +898,13 @@ function atualizarSelecao() {
   });
 }
 
+const tom = nome => [...nome].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 7);
 const conversa = []; // últimas mensagens, mostradas a quem está só olhando
 function mensagem(autor, texto) {
   conversa.push([autor, texto.slice(0, 200)]);
   if (conversa.length > 20) conversa.shift();
   const p = document.createElement('p');
+  p.style.setProperty('--tom', tom(autor));
   p.append(Object.assign(document.createElement('b'), { textContent: autor + ': ' }));
   p.append(texto);
   $('mensagens').append(p);
@@ -930,9 +981,8 @@ function atualizarBotoes() {
   // no botão vermelho o fone cortado precisa ser claro
   $('btnSom').innerHTML = surdo ? FONE_CORTADO.replace('#f23f43', 'currentColor') + ' Sem som' : '🎧 Som';
   $('btnSom').className = surdo ? 'ativo' : '';
-  $('btnTela').textContent = tela ? '⏹️ Parar transmissão' : '🖥️ Transmitir tela';
+  $('btnTela').textContent = tela ? '⏹️ Parar' : '🖥️ Transmitir';
   $('btnTela').className = tela ? 'ligado' : '';
-  $('qualidade').disabled = !!tela;
   marcarMudo('eu', mutado, surdo);
 }
 
@@ -968,17 +1018,32 @@ $('btnDiag').onclick = async () => {
 };
 
 let leve = guardado('leve') === 'sim';
+let ctxEfeito;
+// "turbo" subindo ao ligar, descendo ao desligar
+function efeitoDesempenho(ligou) {
+  const a = ctx || (ctxEfeito ||= new AudioContext());
+  a.resume();
+  const t = a.currentTime, som = a.createOscillator(), vol = a.createGain();
+  som.type = 'sawtooth';
+  som.frequency.setValueAtTime(ligou ? 180 : 900, t);
+  som.frequency.exponentialRampToValueAtTime(ligou ? 1400 : 160, t + 0.4);
+  vol.gain.setValueAtTime(0.001, t);
+  vol.gain.exponentialRampToValueAtTime(0.12, t + 0.05);
+  vol.gain.exponentialRampToValueAtTime(0.001, t + 0.45);
+  som.connect(vol).connect(a.destination);
+  som.start(t);
+  som.stop(t + 0.46);
+}
 function aplicarModo() {
   document.body.classList.toggle('leve', leve);
   document.querySelectorAll('.btnLeve').forEach(b => {
-    b.textContent = '⚡ Modo desempenho: ' + (leve ? 'ligado' : 'desligado');
-    b.classList.toggle('ligado', leve);
+    b.setAttribute('aria-checked', leve);
   });
-  if (leve && !tela) $('qualidade').value = '720,30,2500000';
   atualizarSelecao();
 }
 document.querySelectorAll('.btnLeve').forEach(b => b.onclick = () => {
   leve = !leve;
+  efeitoDesempenho(leve);
   guardado('leve', leve ? 'sim' : 'nao');
   aplicarModo();
 });
@@ -1038,7 +1103,12 @@ $('btnRenomear').onclick = () => {
   receberNome(nome, hora);
   paraTodos({ t: 'nomecall', nomeCall: nome, hora });
 };
-$('btnSair').onclick = () => location.reload();
+$('btnSair').onclick = () => {
+  $('btnSair').disabled = true;
+  paraTodos({ t: 'tchau' });
+  tocar(false);
+  setTimeout(() => location.reload(), 500); // espera o som de saída tocar
+};
 addEventListener('pagehide', () => {
   paraTodos({ t: 'tchau' });
   diretorio?.destroy();
