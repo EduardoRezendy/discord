@@ -31,7 +31,11 @@ input[type=range]{accent-color:var(--destaque);background:none;padding:0}
 #ajusteCorte{display:grid;justify-items:center;font-size:10px;line-height:1.2;color:var(--fraco)}
 #ajusteCorte input{width:110px;height:14px}
 #salvas,#nova{display:grid;gap:6px}
+#previa{display:grid;gap:8px;padding:10px 12px;border:1px solid #4a4765;border-radius:12px;font-size:13px;overflow-wrap:anywhere}
+#previaChat{max-height:18vh;overflow:auto;border-top:1px solid #4a4765;padding-top:8px;color:var(--fraco)}
+.salva .qtd{float:right;margin-left:8px;opacity:.85}
 #nova{margin:14px 0 6px;padding-top:18px;border-top:1px solid #4a4765}
+#btnSom svg{width:18px;height:18px;vertical-align:-3px}
 .mudo{display:flex;flex:none;gap:4px}.mudo svg{width:18px;height:18px}
 #listaSalvas{display:grid;gap:6px;max-height:30vh;overflow:auto}
 .salva{display:flex;gap:6px}
@@ -88,6 +92,7 @@ body.leve .primario,body.leve .avatar{background:#6a55e0}
     <h1>🎧 Call da Galera</h1>
     <input id="apelido" placeholder="Seu apelido" maxlength="24" required>
     <div id="salvas"><small>Suas calls</small><div id="listaSalvas"></div></div>
+    <div id="previa" aria-live="polite"><b id="quem"></b><div id="previaChat" hidden></div></div>
     <button class="primario" id="btnEntrar">Entrar na call</button>
     <div id="nova"><button type="button" id="btnNova">➕ Criar outra call</button><input id="codigo" placeholder="Nome da nova call" aria-label="Nome da nova call" maxlength="40" hidden></div>
     <button type="button" id="btnInstalar" hidden>💻 Instalar o app</button>
@@ -109,8 +114,8 @@ body.leve .primario,body.leve .avatar{background:#6a55e0}
     <div id="conexao"><span id="estado">Conectando…</span><button type="button" id="btnDiag">📋 Copiar diagnóstico</button></div>
     <div id="botoes">
       <button id="btnMic">🎙️ Microfone</button>
+      <button id="btnSom">🎧 Som</button>
       <div id="supressor"><label id="ajusteCorte" hidden title="Direita corta mais. Se sua voz falhar, puxe para a esquerda.">Nível do supressor<input type="range" id="corte" min="-60" max="-25" step="1"></label><button id="btnRuido">🧹 Supressor</button></div>
-      <button id="btnSom">🔊 Som</button>
       <button id="btnTela">🖥️ Transmitir tela</button>
       <select id="qualidade" title="Qualidade da transmissão">
         <option value="720,30,2500000">720p 30fps</option>
@@ -127,7 +132,7 @@ body.leve .primario,body.leve .avatar{background:#6a55e0}
 
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
-const VERSAO = '16/12 00:30'; // mudar a cada atualização: é o que dispara o aviso
+const VERSAO = '16/12 00:42'; // mudar a cada atualização: é o que dispara o aviso
 const $ = id => document.getElementById(id);
 // Servidor de retransmissão (TURN): usado só quando a conexão direta falha.
 const USUARIO = '4985f2b9871434abcf850e52', SENHA = '0JLKo+Y6Fal1oxqt';
@@ -197,7 +202,11 @@ function mostrarSalvas() {
     linha.className = 'salva';
     const rotulo = lerInfo(codigo).nome || codigo;
     const nome = Object.assign(document.createElement('button'), { type: 'button', textContent: rotulo, className: !$('codigo').value.trim() && selecionada === codigo ? 'primario' : '' });
-    nome.onclick = () => { selecionada = codigo; fecharNova(); };
+    nome.onclick = () => { selecionada = codigo; fecharNova(); espiar(); };
+    const qtd = document.createElement('span');
+    qtd.className = 'qtd';
+    qtd.textContent = '👥 ' + (situacao[codigo]?.pessoas?.length ?? '…');
+    nome.append(qtd);
     linha.append(nome);
     if (!salvas.includes(codigo)) return linha;
     const lixo = Object.assign(document.createElement('button'), { type: 'button', textContent: '🗑️', title: 'Excluir call' });
@@ -214,7 +223,57 @@ function mostrarSalvas() {
     return linha;
   }));
   $('btnEntrar').textContent = $('codigo').value.trim() ? 'Criar e entrar' : 'Entrar na call';
+  mostrarPrevia();
 }
+
+// prévia: pergunta a quem está na sala, sem entrar nela
+const situacao = {}; // código -> { pessoas, chat } ou { antiga: true }
+const perguntas = {};
+let espia, entrando = false;
+
+function mostrarPrevia() {
+  $('previa').hidden = !!$('codigo').value.trim();
+  const s = situacao[selecionada];
+  $('quem').textContent = !s ? 'Vendo quem está na call…'
+    : s.antiga ? 'Tem gente na call, mas precisam atualizar o app para aparecer aqui.'
+    : s.pessoas.length ? 'Na call agora (' + s.pessoas.length + '): ' + s.pessoas.join(', ')
+    : 'Ninguém na call agora.';
+  $('previaChat').hidden = !s?.chat?.length;
+  $('previaChat').replaceChildren(...(s?.chat || []).map(([autor, texto]) => {
+    const p = document.createElement('p');
+    p.append(Object.assign(document.createElement('b'), { textContent: autor + ': ' }), texto);
+    return p;
+  }));
+  $('previaChat').scrollTop = 1e9;
+}
+
+function espiar() {
+  if (entrando || !window.Peer) return;
+  if (!espia || espia.destroyed) {
+    espia = new Peer(OPCOES);
+    espia.on('open', espiar);
+    espia.on('disconnected', () => setTimeout(() => espia.destroyed || espia.reconnect(), 3000));
+    espia.on('connection', conn => {
+      const codigo = conn.peer.replace('callgalera-', ''), m = conn.metadata || {};
+      conn.close();
+      if (conn.label !== 'lista') return;
+      situacao[codigo] = Array.isArray(m.pessoas) ? { pessoas: m.pessoas.map(String), chat: Array.isArray(m.chat) ? m.chat : [] } : { antiga: true };
+      if (typeof m.nome === 'string' && m.hora > (lerInfo(codigo).hora || 0)) salvarInfo(codigo, { nome: m.nome.slice(0, 40), hora: m.hora });
+      mostrarSalvas();
+    });
+    espia.on('error', err => {
+      if (err.type !== 'peer-unavailable') return;
+      situacao[err.message.split(' ').pop().replace('callgalera-', '')] = { pessoas: [], chat: [] };
+      mostrarSalvas();
+    });
+  }
+  if (!espia.open) return;
+  for (const codigo of new Set([selecionada, ...lerSalvas().slice(0, 8)])) {
+    perguntas[codigo]?.close();
+    perguntas[codigo] = espia.connect('callgalera-' + codigo, { label: 'espiar' });
+  }
+}
+setInterval(() => document.hidden || espiar(), 10000);
 function fecharNova() {
   $('codigo').value = '';
   $('codigo').hidden = true;
@@ -234,6 +293,7 @@ function guardado(k, v) {
 }
 
 mostrarSalvas();
+espiar();
 
 $('formEntrar').onsubmit = async e => {
   e.preventDefault();
@@ -242,6 +302,8 @@ $('formEntrar').onsubmit = async e => {
   const codigo = ($('codigo').value.trim() || selecionada).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
   if (!meuNome || !codigo) return $('status').textContent = 'Digite seu apelido e um nome de call.';
   guardado('apelido', meuNome);
+  entrando = true;
+  espia?.destroy();
   salaAtual = codigo;
   info = lerInfo(codigo);
   // quem criou: entrou numa call que não tinha salva, sem link de convite, e não havia ninguém
@@ -358,8 +420,14 @@ function assumirSala() {
   });
   d.on('connection', c => {
     const quem = c.peer;
-    vistos.set(quem, Date.now());
     c.close();
+    if (c.label === 'espiar') { // só olhando: não entra na lista de participantes
+      const pessoas = [meuNome, ...[...pares.values()].filter(p => p.conhecido).map(p => p.nome)];
+      const olhada = d.connect(quem, { label: 'lista', metadata: { pessoas, chat: conversa, nome: info.nome, hora: info.hora } });
+      setTimeout(() => olhada?.close(), 5000);
+      return;
+    }
+    vistos.set(quem, Date.now());
     const resposta = d.connect(quem, { label: 'lista', metadata: { ids: membros() } });
     setTimeout(() => resposta?.close(), 5000);
   });
@@ -781,7 +849,10 @@ function atualizarSelecao() {
   });
 }
 
+const conversa = []; // últimas mensagens, mostradas a quem está só olhando
 function mensagem(autor, texto) {
+  conversa.push([autor, texto.slice(0, 200)]);
+  if (conversa.length > 20) conversa.shift();
   const p = document.createElement('p');
   p.append(Object.assign(document.createElement('b'), { textContent: autor + ': ' }));
   p.append(texto);
@@ -856,7 +927,8 @@ function atualizarBotoes() {
   $('btnRuido').className = ativo ? 'ligado' : '';
   $('btnRuido').disabled = !filtro;
   $('ajusteCorte').hidden = !ativo;
-  $('btnSom').textContent = surdo ? '🔈 Sem som' : '🔊 Som';
+  // no botão vermelho o fone cortado precisa ser claro
+  $('btnSom').innerHTML = surdo ? FONE_CORTADO.replace('#f23f43', 'currentColor') + ' Sem som' : '🎧 Som';
   $('btnSom').className = surdo ? 'ativo' : '';
   $('btnTela').textContent = tela ? '⏹️ Parar transmissão' : '🖥️ Transmitir tela';
   $('btnTela').className = tela ? 'ligado' : '';
