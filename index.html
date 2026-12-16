@@ -19,8 +19,9 @@ button{cursor:pointer}button:hover{filter:brightness(1.2)}button:disabled{opacit
 #novidade{position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:9;width:max-content;max-width:calc(100% - 24px);display:flex;align-items:center;gap:12px;background:#248046;padding:8px 8px 8px 16px;border-radius:10px;box-shadow:0 4px 16px #0008}
 #titulo{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:14px;overflow-wrap:anywhere}
 #btnRenomear{flex:none;padding:4px 8px}
-#ajusteCorte{display:grid;gap:4px;margin:12px 0;font-size:13px}
-#ajusteCorte input{padding:0;width:100%}#ajusteCorte small{color:#949ba4}
+#supressor{display:flex;flex-direction:column;gap:4px}
+#ajusteCorte{display:grid;justify-items:center;font-size:10px;line-height:1.2;color:#949ba4}
+#ajusteCorte input{width:110px;height:14px;padding:0;background:none}
 #salvas,#nova{display:grid;gap:6px}
 #salvas{padding-bottom:16px;border-bottom:1px solid #4e5058}
 #nova{margin:4px 0 8px}
@@ -48,7 +49,7 @@ h2{font-size:12px;text-transform:uppercase;color:#949ba4;margin-bottom:10px}
 #mensagens{flex:1;overflow:auto;min-height:0;overflow-wrap:anywhere}
 #mensagens p{margin-bottom:6px}
 #chat input{width:100%;margin-top:8px}
-#barra{grid-column:1/-1;background:#232428;padding:10px;display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+#barra{grid-column:1/-1;align-items:flex-end;background:#232428;padding:10px;display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
 @media(max-width:800px){#sala{grid-template:auto 1fr 180px auto/1fr}aside{max-height:28vh}}
 </style>
 </head>
@@ -70,7 +71,7 @@ h2{font-size:12px;text-transform:uppercase;color:#949ba4;margin-bottom:10px}
 </div>
 
 <div id="sala" hidden>
-  <aside><div id="titulo"><b id="nomeCall"></b><button type="button" id="btnRenomear" title="Mudar o nome da call" aria-label="Mudar o nome da call" hidden>✏️</button></div><h2>Na call</h2><div id="pessoas"></div><label id="ajusteCorte" hidden>Corte de teclado<input type="range" id="corte" min="-60" max="-25" step="1"><small>Direita corta mais. Se sua voz falhar, puxe para a esquerda.</small></label><small class="versao"></small></aside>
+  <aside><div id="titulo"><b id="nomeCall"></b><button type="button" id="btnRenomear" title="Mudar o nome da call" aria-label="Mudar o nome da call" hidden>✏️</button></div><h2>Na call</h2><div id="pessoas"></div><small class="versao"></small></aside>
   <main id="palco"><div id="seletor" hidden></div><p id="vazio">Ninguém está transmitindo.<br>Clique em "Transmitir tela" para começar.</p></main>
   <section id="lateral">
     <h2>Chat</h2>
@@ -79,7 +80,7 @@ h2{font-size:12px;text-transform:uppercase;color:#949ba4;margin-bottom:10px}
   </section>
   <div id="barra">
     <button id="btnMic">🎙️ Microfone</button>
-    <button id="btnRuido">🧹 Supressor</button>
+    <div id="supressor"><label id="ajusteCorte" hidden title="Direita corta mais. Se sua voz falhar, puxe para a esquerda.">Nível do supressor<input type="range" id="corte" min="-60" max="-25" step="1"></label><button id="btnRuido">🧹 Supressor</button></div>
     <button id="btnSom">🔊 Som</button>
     <button id="btnTela">🖥️ Transmitir tela</button>
     <select id="qualidade" title="Qualidade da transmissão">
@@ -94,7 +95,7 @@ h2{font-size:12px;text-transform:uppercase;color:#949ba4;margin-bottom:10px}
 
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
-const VERSAO = '15/12 20:49'; // mudar a cada atualização: é o que dispara o aviso
+const VERSAO = '15/12 20:58'; // mudar a cada atualização: é o que dispara o aviso
 const $ = id => document.getElementById(id);
 // Servidor de retransmissão (TURN): usado só quando a conexão direta falha.
 const USUARIO = '4985f2b9871434abcf850e52', SENHA = '0JLKo+Y6Fal1oxqt';
@@ -142,7 +143,7 @@ let salaAtual, info = {}, callNova = false;
 
 function mostrarTitulo() {
   $('nomeCall').textContent = info.nome || salaAtual;
-  $('btnRenomear').hidden = !info.dono;
+  $('btnRenomear').hidden = !info.dono && salaAtual !== 'galera'; // a padrão não tem criador
   document.title = (info.nome || salaAtual) + ' · Call da Galera';
 }
 
