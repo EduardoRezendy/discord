@@ -3,119 +3,133 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Call da Galera</title>
+<title>Zapscord App</title>
 <link rel="manifest" href="manifest.json">
-<link rel="icon" href="icone-192.png">
+<link rel="icon" href="icone-z-192.png">
 <meta name="theme-color" content="#1e1f22">
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
-:root{--fundo:#0e0b1f;--painel:#1a1638;--caixa:#2a2456;--borda:#3d3580;--texto:#f3f1ff;--fraco:#a9a3d6;--violeta:#8b5cf6;--ciano:#22d3ee;--rosa:#f472b6;--verde:#22c55e;--vermelho:#ef4444;--amarelo:#fbbf24}
-body{font:15px system-ui,sans-serif;background:radial-gradient(circle at 10% 0,#4c1d95 0,transparent 45%),radial-gradient(circle at 95% 100%,#0e7490 0,transparent 45%),radial-gradient(circle at 90% 5%,#831843 0,transparent 35%),var(--fundo);color:var(--texto);height:100vh;height:100dvh;overflow:hidden}
+:root{--fundo:#101117;--painel:#181a22;--caixa:#22252f;--borda:#2f3340;--texto:#e9eaf0;--fraco:#8d92a5;--acento:#7c6cff;--verde:#22a55a;--vermelho:#d83c46}
+body{font:14px/1.35 system-ui,sans-serif;background:var(--fundo);color:var(--texto);height:100vh;height:100dvh;overflow:hidden}
 [hidden]{display:none!important}
-input,select,button{font:inherit;color:inherit;border:1px solid var(--borda);border-radius:12px;padding:10px 14px;background:var(--caixa)}
-input:focus,select:focus{outline:2px solid var(--ciano);outline-offset:1px}
-button{cursor:pointer;transition:transform .15s,filter .15s,background .25s,box-shadow .25s}button:hover{filter:brightness(1.2);transform:translateY(-2px)}button:active{transform:scale(.96)}
-button:disabled{opacity:.45;cursor:default;transform:none;filter:none}
-input[type=range]{accent-color:var(--ciano);background:none;border:0;padding:0}
-.primario{background:linear-gradient(135deg,#8b5cf6,#3b82f6);border-color:#a78bfa;font-weight:600}
-.ativo{background:linear-gradient(135deg,#ef4444,#be123c);border-color:#fb7185}
-.ligado{background:linear-gradient(135deg,#16a34a,#0d9488);border-color:#4ade80}
-h1{font-size:24px;text-align:center;margin:-28px -28px 4px;padding:22px;border-radius:19px 19px 0 0;background:linear-gradient(120deg,#7c3aed,#db2777 55%,#f59e0b)}
-h2{font-size:12px;letter-spacing:.08em;text-transform:uppercase;margin-bottom:10px;padding-bottom:8px;border-bottom:2px solid currentColor}
-aside h2{color:var(--violeta)}#lateral h2{color:var(--rosa)}
-#entrada{height:100%;overflow:auto;display:grid;place-items:safe center;align-content:safe center;gap:16px;padding:16px}
-#entrada form{background:var(--painel);border:1px solid var(--borda);padding:28px;border-radius:20px;width:100%;max-width:380px;display:grid;gap:12px;box-shadow:0 24px 70px #000a,0 0 40px #7c3aed33;animation:surgir .35s}
-#salvas small,.rotulo{color:var(--ciano);font-weight:700;text-transform:uppercase;font-size:12px;letter-spacing:.08em}
-@keyframes surgir{from{opacity:0;transform:translateY(14px) scale(.97)}}
-@keyframes aparecer{from{opacity:0}}
-@keyframes pulso{50%{box-shadow:0 0 0 6px #22c55e44}}
-#novidade,#toast{position:fixed;left:50%;transform:translateX(-50%);z-index:9;width:max-content;max-width:calc(100% - 24px);border-radius:14px;box-shadow:0 6px 24px #000a;animation:aparecer .25s}
-#novidade{top:10px;display:flex;align-items:center;gap:12px;background:linear-gradient(135deg,#16a34a,#0d9488);padding:8px 8px 8px 16px}
-#toast{bottom:104px;background:#312a66;border:1px solid var(--ciano);padding:10px 16px}
-#salvas{display:grid;gap:8px}
-#listaSalvas{display:grid;gap:8px;max-height:26vh;overflow:auto;padding:2px}
+a{color:#a99dff;text-decoration:underline;cursor:pointer}
+input,button{font:inherit;color:inherit;border:1px solid var(--borda);border-radius:8px;padding:7px 11px;background:var(--caixa)}
+input:focus{outline:2px solid var(--acento);outline-offset:1px}
+button{cursor:pointer;transition:background .15s,border-color .15s,transform .1s}button:hover{border-color:var(--acento)}button:active{transform:scale(.97)}
+button:disabled{opacity:.45;cursor:default;transform:none;border-color:var(--borda)}
+input[type=range]{accent-color:var(--acento);background:none;border:0;padding:0}
+.primario{background:var(--acento);border-color:var(--acento);font-weight:600}
+.ativo{background:var(--vermelho);border-color:var(--vermelho)}
+.ligado{background:var(--verde);border-color:var(--verde)}
+h2{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--fraco);margin-bottom:6px}
+.logo{width:28px;height:28px;vertical-align:-7px;margin-right:8px}
+
+#entrada{height:100%;overflow:auto;display:grid;place-items:safe center;align-content:safe center;gap:10px;padding:12px}
+#entrada form{background:var(--painel);border:1px solid var(--borda);padding:18px;border-radius:14px;width:100%;max-width:340px;display:grid;gap:8px;animation:surgir .25s}
+h1{font-size:19px;text-align:center;padding-bottom:6px}
+#salvas{display:grid;gap:6px}#salvas small,.rotulo{color:var(--fraco);font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+#listaSalvas{display:grid;gap:6px;max-height:28vh;overflow:auto}
 .salva{display:flex;gap:6px}
-.salva button:first-child{flex:1;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border-left:4px solid var(--ciano)}
-.salva .qtd{float:right;margin-left:8px;background:#0006;border-radius:20px;padding:0 8px;font-size:13px}
-#previa{display:grid;gap:8px;padding:10px 12px;background:#0e749022;border:1px solid #22d3ee66;border-radius:12px;font-size:13px;overflow-wrap:anywhere}
-#previaChat{max-height:16vh;overflow:auto;border-top:1px solid #22d3ee44;padding-top:8px;color:var(--fraco)}
-#nova{display:grid;gap:6px;margin:12px 0 4px;padding-top:16px;border-top:2px dashed var(--borda)}
-#btnNova{border-color:var(--rosa)}
-#sala{height:100%;display:grid;grid-template:minmax(0,1fr) auto/230px minmax(0,1fr) 290px;gap:10px;padding:10px}
-aside,#lateral,#palco,#barra{background:#1a1638e6;border:1px solid var(--borda);border-radius:16px;min-height:0}
-aside{padding:12px;overflow:auto;border-top:3px solid var(--violeta)}
-#palco{border-top:3px solid var(--ciano);padding:12px;overflow:auto;display:flex;flex-wrap:wrap;gap:12px;align-content:safe center;justify-content:center}
-#lateral{padding:12px;display:flex;flex-direction:column;border-top:3px solid var(--rosa)}
-#titulo{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:14px;padding:10px 12px;border-radius:12px;background:linear-gradient(135deg,#7c3aed55,#db277755);overflow-wrap:anywhere}
-#btnRenomear{flex:none;padding:4px 8px}
-.pessoa{padding:8px;margin-bottom:6px;border-radius:12px;background:#ffffff0a;border:1px solid #ffffff12;display:grid;gap:8px;animation:surgir .3s}
-.linha{display:flex;align-items:center;gap:8px}
-.pessoa:not(#p-eu) .linha{cursor:pointer}.pessoa:not(#p-eu):hover{background:var(--caixa);border-color:var(--violeta)}
-.avatar{width:36px;height:36px;flex:none;border-radius:50%;background:hsl(var(--tom,255) 65% 52%);display:grid;place-items:center;font-weight:700;border:3px solid transparent}
-.falando{border-color:var(--verde)!important;background:#22c55e1c!important}
-.falando .avatar{border-color:#4ade80;animation:pulso 1s infinite}
+.salva button:first-child{flex:1;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.salva .qtd{float:right;margin-left:8px;font-size:12px;opacity:.8}
+#previa{display:grid;gap:6px;padding:8px 10px;background:var(--fundo);border:1px solid var(--borda);border-radius:8px;font-size:12.5px;overflow-wrap:anywhere}
+#previaChat{max-height:16vh;overflow:auto;border-top:1px solid var(--borda);padding-top:6px;color:var(--fraco)}
+#nova{display:grid;gap:6px;margin-top:8px;padding-top:12px;border-top:1px solid var(--borda)}
+#btnNova{background:none}
+#status,.versao{color:var(--fraco);font-size:12px}
+
+@keyframes surgir{from{opacity:0;transform:translateY(8px)}}
+@keyframes aparecer{from{opacity:0}}
+@keyframes pulso{50%{box-shadow:0 0 0 4px #22a55a44}}
+#novidade,#toast{position:fixed;left:50%;transform:translateX(-50%);z-index:9;width:max-content;max-width:calc(100% - 24px);border-radius:10px;box-shadow:0 6px 20px #0009;animation:aparecer .2s}
+#novidade{top:8px;display:flex;align-items:center;gap:10px;background:var(--verde);padding:6px 6px 6px 14px}
+#toast{bottom:80px;background:var(--caixa);border:1px solid var(--acento);padding:8px 14px}
+
+#sala{height:100%;display:grid;grid-template:minmax(0,1fr) auto/200px minmax(0,1fr) 260px;gap:6px;padding:6px}
+aside,#lateral,#palco,#barra{background:var(--painel);border:1px solid var(--borda);border-radius:10px;min-height:0}
+aside{padding:8px;overflow:auto}
+#titulo{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:6px;font-size:15px;overflow-wrap:anywhere}
+#btnRenomear{flex:none;padding:2px 6px;background:none}
+#btnLink{width:100%;margin-bottom:10px;padding:5px;font-size:12px}
+.pessoa{padding:4px 6px;margin-bottom:4px;border-radius:8px;border:1px solid transparent;display:grid;gap:4px;animation:surgir .2s}
+.pessoa:not(#p-eu):hover{background:var(--caixa)}
+.linha{display:flex;align-items:center;gap:7px}
+.pessoa:not(#p-eu) .linha{cursor:pointer}
+.avatar{width:28px;height:28px;flex:none;border-radius:50%;background:var(--acento);display:grid;place-items:center;font-size:12px;font-weight:700;border:2px solid transparent}
+.falando{background:#22a55a1f;border-color:var(--verde)!important}
+.falando .avatar{animation:pulso 1s infinite}
 .nome{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pessoa input{width:100%}
-#btnSom svg{width:18px;height:18px;vertical-align:-3px}
-.mudo{display:flex;flex:none;gap:4px}.mudo svg{width:18px;height:18px}
-.tela{position:relative;flex:1 1 420px;max-width:100%;background:#000;border:2px solid var(--borda);border-radius:14px;overflow:hidden;cursor:pointer;animation:aparecer .3s}
-.tela video{width:100%;max-height:72vh;display:block;object-fit:contain}
+#btnSom svg{width:15px;height:15px;vertical-align:-2px}
+.mudo{display:flex;flex:none;gap:3px}.mudo svg{width:15px;height:15px}
+
+#palco{padding:8px;overflow:auto;display:flex;flex-wrap:wrap;gap:8px;align-content:safe center;justify-content:center;background:#0b0c10}
+.tela{position:relative;flex:1 1 420px;max-width:100%;background:#000;border:1px solid var(--borda);border-radius:8px;overflow:hidden;cursor:pointer;animation:aparecer .25s}
+.tela video{width:100%;max-height:76vh;display:block;object-fit:contain}
 .tela.semprevia video{visibility:hidden}
 .tela.semprevia::after{content:"Você está transmitindo (prévia desligada no modo desempenho)";position:absolute;inset:0;display:grid;place-items:center;padding:16px;text-align:center;color:var(--fraco)}
-.controles{position:absolute;right:8px;top:8px;display:grid;justify-items:end;gap:6px}
-.controles button,.cheia{background:#000c;padding:6px 10px;font-size:13px}
-.controles input{width:150px;cursor:pointer}
-.cheia{position:absolute;right:8px;bottom:8px;z-index:1}
+.controles{position:absolute;right:6px;top:6px;display:grid;justify-items:end;gap:4px}
+.controles button,.cheia{background:#000b;padding:4px 8px;font-size:12px}
+.controles input{width:130px;cursor:pointer}
+.cheia{position:absolute;right:6px;bottom:6px;z-index:1}
 .tela:fullscreen{border:0;border-radius:0;display:flex;align-items:center;justify-content:center;animation:none}
 .tela:fullscreen video{width:100%;height:100%;max-height:none}
-.tela span{position:absolute;left:8px;bottom:8px;background:#000c;padding:3px 10px;border-radius:20px;font-size:13px}
-#seletor{flex-basis:100%;display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
-#vazio{color:var(--fraco);text-align:center;border:2px dashed var(--borda);border-radius:16px;padding:32px 24px}
+.tela span{position:absolute;left:6px;bottom:6px;background:#000b;padding:2px 8px;border-radius:6px;font-size:12px}
+#seletor{flex-basis:100%;display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+#vazio{color:var(--fraco);text-align:center}
+
+#lateral{padding:8px;display:flex;flex-direction:column}
 #mensagens{flex:1;overflow:auto;min-height:0;overflow-wrap:anywhere}
-#mensagens p{margin-bottom:8px;padding:8px 10px;border-radius:12px;background:#ffffff0d;border-left:3px solid hsl(var(--tom,255) 70% 62%);animation:aparecer .25s}
-#mensagens b{color:hsl(var(--tom,255) 85% 75%)}
-#chat input{width:100%;margin-top:8px}
-#barra{grid-column:1/-1;display:grid;grid-template-columns:220px 1fr 240px;align-items:end;gap:10px;padding:10px 12px}
-#botoes{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:flex-end}
-#supressor{display:flex;flex-direction:column;gap:4px}
-#ajusteCorte{display:grid;justify-items:center;font-size:10px;line-height:1.2;color:var(--fraco)}
-#ajusteCorte input{width:110px;height:14px}
-#conexao{display:flex;align-items:center;gap:10px;font-size:13px}
-#btnLink{width:100%;margin-bottom:14px;padding:7px;font-size:13px;border-color:var(--ciano)}
-dialog{margin:auto;width:min(340px,calc(100% - 24px));padding:20px;color:var(--texto);background:var(--painel);border:1px solid var(--violeta);border-radius:18px;box-shadow:0 24px 70px #000c}
+.msg{position:relative;padding:3px 24px 3px 4px;border-radius:6px}
+.msg:hover{background:var(--caixa)}
+.msg b{color:#a99dff;margin-right:5px}
+.msg time{color:var(--fraco);font-size:10px;margin-right:6px}
+.msg button{position:absolute;right:2px;top:2px;padding:0 3px;font-size:11px;background:none;border:0;opacity:0}
+.msg:hover button,.msg button:focus-visible{opacity:1}
+.msg.fixada button{opacity:.8}
+@media(hover:none){.msg button{opacity:.5}}
+#chat input{width:100%;margin-top:6px}
+
+#abaFix{position:fixed;right:0;top:42%;z-index:6;padding:10px 3px;font-size:11px;border-radius:8px 0 0 8px;opacity:.35;writing-mode:vertical-rl}
+#abaFix:hover,#abaFix:focus-visible{opacity:1}
+#fixadas{position:fixed;right:6px;top:6px;bottom:6px;z-index:7;width:min(300px,calc(100% - 12px));display:flex;flex-direction:column;gap:6px;padding:10px;background:var(--painel);border:1px solid var(--acento);border-radius:10px;box-shadow:0 12px 40px #000b;animation:aparecer .2s}
+#fixadas header{display:flex;justify-content:space-between;align-items:center}
+#fixadas header button{padding:2px 8px}
+#listaFix{overflow:auto;overflow-wrap:anywhere;display:grid;gap:6px;align-content:start}
+#listaFix .msg{background:var(--caixa);padding:6px 26px 6px 8px}
+#listaFix .msg button{opacity:.7}
+
+#barra{grid-column:1/-1;display:grid;grid-template-columns:200px 1fr 260px;align-items:end;gap:8px;padding:6px 8px}
+#botoes{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;align-items:flex-end}
+#supressor{display:flex;flex-direction:column;gap:2px}
+#ajusteCorte{display:grid;justify-items:center;font-size:10px;line-height:1.1;color:var(--fraco)}
+#ajusteCorte input{width:100px;height:12px}
+#conexao{display:flex;align-items:center;gap:8px;font-size:12px;align-self:center}
+#estado::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;background:var(--cor,#e2b714)}
+#btnDiag{font-size:11px;padding:2px 6px;background:none}
+#canto{display:grid;justify-items:end;gap:3px}
+#canto .versao{font-size:10.5px;text-align:right}
+dialog{margin:auto;width:min(300px,calc(100% - 24px));padding:16px;color:var(--texto);background:var(--painel);border:1px solid var(--borda);border-radius:12px;box-shadow:0 20px 60px #000c}
 dialog::backdrop{background:#000a}
-dialog h3{margin-bottom:14px}
-dialog button{display:block;width:100%;text-align:left;margin-top:8px}
-dialog small{display:block;color:#d6d3f5}
-#estado::before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;background:var(--cor,#e2b714);box-shadow:0 0 8px var(--cor,#e2b714)}
-#btnDiag{font-size:12px;padding:4px 8px}
-#canto{display:grid;justify-items:end;gap:6px}
-#canto .versao{color:var(--fraco);font-size:12px;text-align:right}
+dialog h3{font-size:15px;margin-bottom:8px}
+dialog button{display:block;width:100%;text-align:left;margin-top:6px}
+dialog small{display:block;opacity:.75}
 /* chave do modo desempenho */
-.chave{display:flex;align-items:center;gap:10px;border-radius:40px;padding:8px 10px 8px 16px;border:2px solid var(--amarelo);background:var(--painel);font-weight:700;white-space:nowrap}
-.chave i{width:46px;height:24px;border-radius:24px;background:#5b5685;position:relative;transition:background .25s}
-.chave i::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:left .25s}
-.chave[aria-checked=true]{border-color:#4ade80;background:#14532d;box-shadow:0 0 18px #22c55e88}
+.chave{display:flex;align-items:center;gap:8px;border-radius:30px;padding:5px 6px 5px 12px;font-size:12px;font-weight:600;white-space:nowrap;background:var(--caixa)}
+.chave i{width:34px;height:18px;border-radius:18px;background:#565b6e;position:relative;transition:background .2s}
+.chave i::after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:#fff;transition:left .2s}
+.chave[aria-checked=true]{border-color:var(--verde);background:#123d25}
 .chave[aria-checked=true] i{background:var(--verde)}
-.chave[aria-checked=true] i::after{left:25px}
-#entrada .chave{position:fixed;top:16px;right:16px}
-/* modo desempenho: volta ao tema cinza simples; os botões de baixo continuam iguais */
-body.leve{background:#1e1f22;--fundo:#1e1f22;--painel:#2b2d31;--caixa:#383a40;--borda:#3f4147;--texto:#e6e7ea;--fraco:#949ba4;--violeta:#949ba4;--ciano:#949ba4;--rosa:#949ba4}
-body.leve #botoes,body.leve #canto{--caixa:#2a2456;--borda:#3d3580;--ciano:#22d3ee;--texto:#f3f1ff;--fraco:#a9a3d6;color:var(--texto)}
+.chave[aria-checked=true] i::after{left:18px}
+#entrada .chave{position:fixed;top:12px;right:12px}
+/* modo desempenho: cinza simples e sem animações; os botões de baixo continuam iguais */
+body.leve{background:#1e1f22}
 body.leve *{animation:none!important;transition:none!important;box-shadow:none!important}
-body.leve button:hover,body.leve button:active{transform:none}
-body.leve aside,body.leve #lateral,body.leve #palco,body.leve #barra,body.leve #entrada form{background:#2b2d31;border-color:#3f4147}
-body.leve #palco{background:#1e1f22}body.leve #barra{background:#232428}
-body.leve h1,body.leve #titulo{background:none}
-body.leve h2{border-bottom:0;padding-bottom:0}
-body.leve .primario:not(#botoes *){background:#5865f2;border-color:#5865f2}
-body.leve #btnNova,body.leve #previa{border-color:#3f4147;background:#383a40}
-body.leve .avatar{background:#5865f2}
-body.leve .tela{border-color:#3f4147}
-body.leve #mensagens p{background:none;border:0;padding:0}
-body.leve #mensagens b{color:var(--texto)}
+body.leve button:active{transform:none}
+body.leve aside,body.leve #lateral,body.leve #barra,body.leve #entrada form,body.leve #fixadas{background:#2b2d31;border-color:#3f4147}
+body.leve #palco{background:#1e1f22;border-color:#3f4147}
 @media(max-width:700px){#entrada .chave{position:static}}
-@media(max-width:800px){#sala{grid-template:auto minmax(0,1fr) 150px auto/minmax(0,1fr);gap:6px;padding:6px}aside{max-height:24vh}#barra{grid-template-columns:1fr 1fr}#botoes{grid-column:1/-1;grid-row:1}}
+@media(max-width:800px){#sala{grid-template:auto minmax(0,1fr) 160px auto/minmax(0,1fr)}aside{max-height:22vh}#barra{grid-template-columns:1fr 1fr}#botoes{grid-column:1/-1;grid-row:1}}
 </style>
 </head>
 <body>
@@ -134,7 +148,7 @@ body.leve #mensagens b{color:var(--texto)}
 
 <div id="entrada">
   <form id="formEntrar">
-    <h1>🎧 Call da Galera</h1>
+    <h1><svg class="logo" viewBox="0 0 1024 1024" aria-hidden="true"><rect width="1024" height="1024" rx="220" fill="#7c6cff"/><path d="M205 560V500a307 307 0 0 1 614 0v60" fill="none" stroke="#fff" stroke-width="76" stroke-linecap="round"/><rect x="170" y="500" width="130" height="250" rx="55" fill="#fff"/><rect x="724" y="500" width="130" height="250" rx="55" fill="#fff"/><polygon points="408,388 720,352 668,458 528,640 656,640 622,730 304,778 356,664 500,478 370,478" fill="#fff"/></svg>Zapscord App</h1>
     <input id="apelido" placeholder="Seu apelido" maxlength="24" required>
     <div id="salvas"><small>Suas calls</small><div id="listaSalvas"></div></div>
     <div id="previa" aria-live="polite"><b id="quem"></b><div id="previaChat" hidden></div></div>
@@ -148,6 +162,8 @@ body.leve #mensagens b{color:var(--texto)}
 </div>
 
 <div id="sala" hidden>
+  <button type="button" id="abaFix" title="Mensagens fixadas">📌 Fixadas</button>
+  <div id="fixadas" hidden><header><h2>📌 Fixadas</h2><button type="button" id="btnFecharFix" aria-label="Fechar">✕</button></header><div id="listaFix"></div></div>
   <aside><div id="titulo"><b id="nomeCall"></b><button type="button" id="btnRenomear" title="Mudar o nome da call" aria-label="Mudar o nome da call" hidden>✏️</button></div><button type="button" id="btnLink">🔗 Copiar convite</button><h2>Na call</h2><div id="pessoas"></div></aside>
   <main id="palco"><div id="seletor" hidden></div><p id="vazio">Ninguém está transmitindo.<br>Clique em "Transmitir" para começar.</p></main>
   <section id="lateral">
@@ -170,7 +186,7 @@ body.leve #mensagens b{color:var(--texto)}
 
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
-const VERSAO = '16/12 00:58'; // mudar a cada atualização: é o que dispara o aviso
+const VERSAO = '16/12 08:01'; // mudar a cada atualização: é o que dispara o aviso
 const $ = id => document.getElementById(id);
 // Servidor de retransmissão (TURN): usado só quando a conexão direta falha.
 const USUARIO = '4985f2b9871434abcf850e52', SENHA = '0JLKo+Y6Fal1oxqt';
@@ -219,7 +235,7 @@ let salaAtual, info = {}, callNova = false;
 function mostrarTitulo() {
   $('nomeCall').textContent = info.nome || salaAtual;
   $('btnRenomear').hidden = !info.dono && salaAtual !== 'galera'; // a padrão não tem criador
-  document.title = (info.nome || salaAtual) + ' · Call da Galera';
+  document.title = (info.nome || salaAtual) + ' · Zapscord App';
 }
 
 // fica valendo o nome mudado mais recentemente
@@ -258,6 +274,7 @@ function mostrarSalvas() {
     lixo.onclick = () => {
       if (!confirm('Excluir a call "' + rotulo + '" da sua lista?')) return;
       salvarInfo(codigo, null);
+      try { localStorage.removeItem('hist:' + codigo); localStorage.removeItem('fix:' + codigo); } catch {}
       if (location.hash.slice(1) === codigo) { history.replaceState(null, '', location.pathname); convite = ''; }
       guardado('calls', JSON.stringify(lerSalvas().filter(c => c !== codigo)));
       if (selecionada === codigo) selecionada = null;
@@ -287,7 +304,8 @@ function mostrarPrevia() {
   $('previaChat').hidden = !s?.chat?.length;
   $('previaChat').replaceChildren(...(s?.chat || []).map(([autor, texto]) => {
     const p = document.createElement('p');
-    p.append(Object.assign(document.createElement('b'), { textContent: autor + ': ' }), texto);
+    p.append(Object.assign(document.createElement('b'), { textContent: autor + ': ' }));
+    comLinks(p, String(texto));
     return p;
   }));
   $('previaChat').scrollTop = 1e9;
@@ -379,6 +397,7 @@ $('formEntrar').onsubmit = async e => {
     $('sala').hidden = false;
     criarCartao('eu', meuNome + ' (você)');
     mostrarTitulo();
+    carregarChat();
     medirVoz(mic, $('p-eu'));
     registrar('Entrou na sala: ' + codigo);
     atualizarBotoes();
@@ -469,7 +488,7 @@ function assumirSala() {
     c.close();
     if (c.label === 'espiar') { // só olhando: não entra na lista de participantes
       const pessoas = [meuNome, ...[...pares.values()].filter(p => p.conhecido).map(p => p.nome)];
-      const olhada = d.connect(quem, { label: 'lista', metadata: { pessoas, chat: conversa, nome: info.nome, hora: info.hora } });
+      const olhada = d.connect(quem, { label: 'lista', metadata: { pessoas, chat: msgs.slice(-20).map(m => [m.a, m.t.slice(0, 200)]), nome: info.nome, hora: info.hora } });
       setTimeout(() => olhada?.close(), 5000);
       return;
     }
@@ -502,6 +521,7 @@ function ligarDados(conn) {
   p.dados = conn;
   conn.on('open', () => {
     conn.send({ t: 'oi', nome: meuNome, mutado, surdo, nomeCall: info.nome, hora: info.hora });
+    conn.send({ t: 'hist', msgs: msgs.slice(-100), fix: fixas });
     if (tela) enviarTela(id);
   });
   conn.on('error', e => registrar('Erro de dados: ' + e.type));
@@ -524,7 +544,8 @@ function ligarDados(conn) {
     }
     if (m.t === 'mudo') marcarMudo(id, m.mutado, m.surdo);
     if (m.t === 'nomecall') receberNome(m.nomeCall, m.hora);
-    if (m.t === 'chat') mensagem(p.nome, String(m.texto).slice(0, 500));
+    if (m.t === 'chat') mensagem(p.nome, String(m.texto).slice(0, 500), typeof m.id === 'string' ? m.id : undefined, m.h);
+    if (m.t === 'hist') juntar(m.msgs, m.fix);
     if (m.t === 'fimtela') { p.telaIn?.close(); p.telaIn = null; removerTela(id); }
     if (m.t === 'tchau') { vistos.delete(id); remover(id); }
   });
@@ -909,18 +930,97 @@ function atualizarSelecao() {
 }
 
 const tom = nome => [...nome].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 7);
-const conversa = []; // últimas mensagens, mostradas a quem está só olhando
-function mensagem(autor, texto) {
-  conversa.push([autor, texto.slice(0, 200)]);
-  if (conversa.length > 20) conversa.shift();
-  const p = document.createElement('p');
-  p.style.setProperty('--tom', tom(autor));
-  p.append(Object.assign(document.createElement('b'), { textContent: autor + ': ' }));
-  p.append(texto);
-  $('mensagens').append(p);
-  while ($('mensagens').childElementCount > 150) $('mensagens').firstChild.remove();
+// histórico e fixadas ficam salvos por call em cada computador e são
+// completados pelos amigos quando alguém entra
+let msgs = [];     // { id, a: autor, t: texto, h: hora }
+let fixas = {};    // id -> { a, t, h, m: quando mudou, fora: desafixada }
+const novoId = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+
+// transforma endereços em links clicáveis (só http e https)
+function comLinks(el, texto) {
+  texto.split(/((?:https?:\/\/|www\.)[^\s<>"]+)/i).forEach((parte, i) => {
+    if (i % 2 === 0) return el.append(parte);
+    const url = parte.replace(/[.,;:!?)\]}]+$/, '');
+    el.append(Object.assign(document.createElement('a'), {
+      textContent: url, href: /^www\./i.test(url) ? 'https://' + url : url, target: '_blank', rel: 'noopener noreferrer'
+    }), parte.slice(url.length));
+  });
+}
+
+function limparMsg(m) {
+  if (!m || typeof m.id !== 'string' || typeof m.a !== 'string' || typeof m.t !== 'string') return null;
+  return { id: m.id.slice(0, 40), a: m.a.slice(0, 24), t: m.t.slice(0, 500), h: Math.min(+m.h || Date.now(), Date.now()) };
+}
+
+function linhaMsg(m, naAba) {
+  const p = document.createElement('div');
+  const fixada = fixas[m.id] && !fixas[m.id].fora;
+  p.className = 'msg' + (fixada ? ' fixada' : '');
+  const quando = new Date(m.h);
+  const hora = document.createElement('time');
+  hora.textContent = quando.toLocaleString('pt-BR', quando.toDateString() === new Date().toDateString()
+    ? { hour: '2-digit', minute: '2-digit' } : { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+  p.append(hora, Object.assign(document.createElement('b'), { textContent: m.a }));
+  comLinks(p, m.t);
+  const botao = Object.assign(document.createElement('button'), { type: 'button', textContent: naAba ? '✕' : '📌' });
+  botao.title = fixada ? 'Desafixar' : 'Fixar mensagem';
+  botao.setAttribute('aria-label', botao.title);
+  botao.onclick = () => fixar(m, !fixada);
+  p.append(botao);
+  return p;
+}
+
+function desenharChat() {
+  $('mensagens').replaceChildren(...msgs.map(m => linhaMsg(m)));
   $('mensagens').scrollTop = 1e9;
 }
+function desenharFixas() {
+  const lista = Object.entries(fixas).filter(([, f]) => !f.fora).map(([id, f]) => ({ ...f, id })).sort((x, y) => y.m - x.m);
+  $('listaFix').replaceChildren(...lista.map(m => linhaMsg(m, true)));
+  if (!lista.length) $('listaFix').textContent = 'Passe o mouse em uma mensagem e clique em 📌.';
+  $('abaFix').textContent = '📌 Fixadas' + (lista.length ? ' (' + lista.length + ')' : '');
+}
+
+function salvarChat() {
+  guardado('hist:' + salaAtual, JSON.stringify(msgs));
+  guardado('fix:' + salaAtual, JSON.stringify(fixas));
+}
+function carregarChat() {
+  try { msgs = (JSON.parse(guardado('hist:' + salaAtual)) || []).map(limparMsg).filter(Boolean); } catch { msgs = []; }
+  try { fixas = JSON.parse(guardado('fix:' + salaAtual)) || {}; } catch { fixas = {}; }
+  desenharChat();
+  desenharFixas();
+}
+
+// junta mensagens e fixadas recebidas com as que já tenho
+function juntar(novas, novasFixas) {
+  const tenho = new Set(msgs.map(m => m.id));
+  (Array.isArray(novas) ? novas.slice(-200) : []).map(limparMsg).forEach(m => {
+    if (m && !tenho.has(m.id)) { msgs.push(m); tenho.add(m.id); }
+  });
+  msgs.sort((x, y) => x.h - y.h);
+  msgs = msgs.slice(-200);
+  Object.entries(novasFixas || {}).slice(0, 100).forEach(([id, f]) => {
+    const m = limparMsg({ ...f, id });
+    if (m && +f.m > (fixas[m.id]?.m || 0)) fixas[m.id] = { a: m.a, t: m.t, h: m.h, m: +f.m, fora: !!f.fora };
+  });
+  salvarChat();
+  desenharChat();
+  desenharFixas();
+}
+
+function fixar(m, fixando) {
+  const mudanca = { [m.id]: { a: m.a, t: m.t, h: m.h, m: Date.now(), fora: !fixando } };
+  juntar([], mudanca);
+  paraTodos({ t: 'hist', fix: mudanca });
+}
+
+function mensagem(autor, texto, id = novoId(), h = Date.now()) {
+  juntar([{ id, a: autor, t: texto, h }]);
+}
+
+$('abaFix').onclick = () => $('fixadas').hidden = !$('fixadas').hidden;
+$('btnFecharFix').onclick = () => $('fixadas').hidden = true;
 
 // registros ficam fora do chat; vão só no diagnóstico
 const historico = [];
@@ -969,7 +1069,7 @@ async function testarTurn() {
 }
 
 async function diagnostico() {
-  const linhas = ['Call da Galera ' + VERSAO, navigator.userAgent, 'Sala: ' + salaAtual,
+  const linhas = ['Zapscord App ' + VERSAO, navigator.userAgent, 'Sala: ' + salaAtual,
     'Servidor: ' + (peer.disconnected ? 'desconectado' : 'conectado') + ' | abriu a sala: ' + (diretorio?.open ? 'sim' : 'não') + ' | consultas sem resposta: ' + tentativas,
     'TURN: ' + await testarTurn()];
   for (const p of pares.values()) {
@@ -1029,7 +1129,7 @@ $('btnDiag').onclick = async () => {
 
 let leve = guardado('leve') === 'sim';
 let ctxEfeito;
-// "turbo" subindo ao ligar, descendo ao desligar
+// "turbo" subindo, só ao ligar
 function efeitoDesempenho(ligou) {
   const a = ctx || (ctxEfeito ||= new AudioContext());
   a.resume();
@@ -1053,7 +1153,7 @@ function aplicarModo() {
 }
 document.querySelectorAll('.btnLeve').forEach(b => b.onclick = () => {
   leve = !leve;
-  efeitoDesempenho(leve);
+  if (leve) efeitoDesempenho(true);
   guardado('leve', leve ? 'sim' : 'nao');
   aplicarModo();
 });
@@ -1065,8 +1165,9 @@ $('chat').onsubmit = e => {
   e.preventDefault();
   const texto = $('texto').value.trim();
   if (!texto) return;
-  paraTodos({ t: 'chat', texto });
-  mensagem(meuNome, texto);
+  const id = novoId(), h = Date.now();
+  paraTodos({ t: 'chat', texto, id, h });
+  mensagem(meuNome, texto, id, h);
   $('texto').value = '';
 };
 document.addEventListener('click', () => {
