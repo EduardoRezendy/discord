@@ -186,7 +186,7 @@ body.leve #palco{background:#1e1f22;border-color:#3f4147}
 
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
-const VERSAO = '16/12 08:01'; // mudar a cada atualização: é o que dispara o aviso
+const VERSAO = '16/12 08:05'; // mudar a cada atualização: é o que dispara o aviso
 const $ = id => document.getElementById(id);
 // Servidor de retransmissão (TURN): usado só quando a conexão direta falha.
 const USUARIO = '4985f2b9871434abcf850e52', SENHA = '0JLKo+Y6Fal1oxqt';
@@ -936,13 +936,14 @@ let msgs = [];     // { id, a: autor, t: texto, h: hora }
 let fixas = {};    // id -> { a, t, h, m: quando mudou, fora: desafixada }
 const novoId = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
 
-// transforma endereços em links clicáveis (só http e https)
+// transforma endereços em links clicáveis: com http, www ou só o domínio (kick.com)
+const LINK = /((?:https?:\/\/|www\.)[^\s<>"]+|(?<![\w@.\/-])(?:[a-z0-9-]+\.)+(?:com|br|net|org|gg|tv|io|me|app|live|dev|xyz|co|ly|be)(?![\w@-]|\.\w)(?:[\/?#][^\s<>"]*)?)/i;
 function comLinks(el, texto) {
-  texto.split(/((?:https?:\/\/|www\.)[^\s<>"]+)/i).forEach((parte, i) => {
+  texto.split(LINK).forEach((parte, i) => {
     if (i % 2 === 0) return el.append(parte);
     const url = parte.replace(/[.,;:!?)\]}]+$/, '');
     el.append(Object.assign(document.createElement('a'), {
-      textContent: url, href: /^www\./i.test(url) ? 'https://' + url : url, target: '_blank', rel: 'noopener noreferrer'
+      textContent: url, href: /^https?:\/\//i.test(url) ? url : 'https://' + url, target: '_blank', rel: 'noopener noreferrer'
     }), parte.slice(url.length));
   });
 }
