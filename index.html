@@ -99,11 +99,21 @@ dialog small{display:block;color:#d6d3f5}
 .chave[aria-checked=true] i{background:var(--verde)}
 .chave[aria-checked=true] i::after{left:25px}
 #entrada .chave{position:fixed;top:16px;right:16px}
-body.leve{background:var(--fundo)}
+/* modo desempenho: volta ao tema cinza simples; os botões de baixo continuam iguais */
+body.leve{background:#1e1f22;--fundo:#1e1f22;--painel:#2b2d31;--caixa:#383a40;--borda:#3f4147;--texto:#e6e7ea;--fraco:#949ba4;--violeta:#949ba4;--ciano:#949ba4;--rosa:#949ba4}
+body.leve #botoes,body.leve #canto{--caixa:#2a2456;--borda:#3d3580;--ciano:#22d3ee;--texto:#f3f1ff;--fraco:#a9a3d6;color:var(--texto)}
 body.leve *{animation:none!important;transition:none!important;box-shadow:none!important}
 body.leve button:hover,body.leve button:active{transform:none}
-body.leve h1,body.leve #titulo{background:#4c2a9e}
-body.leve .primario{background:#6a48e0}
+body.leve aside,body.leve #lateral,body.leve #palco,body.leve #barra,body.leve #entrada form{background:#2b2d31;border-color:#3f4147}
+body.leve #palco{background:#1e1f22}body.leve #barra{background:#232428}
+body.leve h1,body.leve #titulo{background:none}
+body.leve h2{border-bottom:0;padding-bottom:0}
+body.leve .primario:not(#botoes *){background:#5865f2;border-color:#5865f2}
+body.leve #btnNova,body.leve #previa{border-color:#3f4147;background:#383a40}
+body.leve .avatar{background:#5865f2}
+body.leve .tela{border-color:#3f4147}
+body.leve #mensagens p{background:none;border:0;padding:0}
+body.leve #mensagens b{color:var(--texto)}
 @media(max-width:700px){#entrada .chave{position:static}}
 @media(max-width:800px){#sala{grid-template:auto minmax(0,1fr) 150px auto/minmax(0,1fr);gap:6px;padding:6px}aside{max-height:24vh}#barra{grid-template-columns:1fr 1fr}#botoes{grid-column:1/-1;grid-row:1}}
 </style>
@@ -160,7 +170,7 @@ body.leve .primario{background:#6a48e0}
 
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
-const VERSAO = '16/12 00:55'; // mudar a cada atualização: é o que dispara o aviso
+const VERSAO = '16/12 00:58'; // mudar a cada atualização: é o que dispara o aviso
 const $ = id => document.getElementById(id);
 // Servidor de retransmissão (TURN): usado só quando a conexão direta falha.
 const USUARIO = '4985f2b9871434abcf850e52', SENHA = '0JLKo+Y6Fal1oxqt';
