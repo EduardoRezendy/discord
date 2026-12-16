@@ -76,7 +76,17 @@ aside{padding:8px;overflow:auto}
 .tela:fullscreen video{width:100%;height:100%;max-height:none}
 .tela span{position:absolute;left:6px;bottom:6px;background:#000b;padding:2px 8px;border-radius:6px;font-size:12px}
 #seletor{flex-basis:100%;display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
-#vazio{color:var(--fraco);text-align:center}
+#grade{order:2;flex-basis:100%;display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+.caixa-pessoa{width:min(260px,100%);min-height:165px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:12px;border-radius:12px;background:var(--painel);border:2px solid var(--borda);animation:surgir .2s}
+.caixa-pessoa .avatar{width:58px;height:58px;font-size:23px}
+.caixa-pessoa.falando{border-color:var(--verde)}
+.caixa-pessoa .rodape{display:flex;align-items:center;gap:6px;max-width:100%;font-weight:600}
+.aovivo{font-size:10px;font-weight:700;background:var(--vermelho);border-radius:4px;padding:1px 6px}
+#grade.mini .caixa-pessoa{width:150px;min-height:0;gap:4px;padding:8px}
+#grade.mini .avatar{width:30px;height:30px;font-size:13px}
+#grade.mini button{padding:3px 8px;font-size:12px}
+body.leve .caixa-pessoa{background:#2b2d31;border-color:#3f4147}
+body.leve .caixa-pessoa.falando{border-color:var(--verde)}
 
 #lateral{padding:8px;display:flex;flex-direction:column}
 #mensagens{flex:1;overflow:auto;min-height:0;overflow-wrap:anywhere}
@@ -165,7 +175,7 @@ body.leve #palco{background:#1e1f22;border-color:#3f4147}
   <button type="button" id="abaFix" title="Mensagens fixadas">📌 Fixadas</button>
   <div id="fixadas" hidden><header><h2>📌 Fixadas</h2><button type="button" id="btnFecharFix" aria-label="Fechar">✕</button></header><div id="listaFix"></div></div>
   <aside><div id="titulo"><b id="nomeCall"></b><button type="button" id="btnRenomear" title="Mudar o nome da call" aria-label="Mudar o nome da call" hidden>✏️</button></div><button type="button" id="btnLink">🔗 Copiar convite</button><h2>Na call</h2><div id="pessoas"></div></aside>
-  <main id="palco"><div id="seletor" hidden></div><p id="vazio">Ninguém está transmitindo.<br>Clique em "Transmitir" para começar.</p></main>
+  <main id="palco"><div id="seletor" hidden></div><div id="grade"></div></main>
   <section id="lateral">
     <h2>Chat</h2>
     <div id="mensagens"></div>
@@ -186,7 +196,7 @@ body.leve #palco{background:#1e1f22;border-color:#3f4147}
 
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
-const VERSAO = '16/12 08:05'; // mudar a cada atualização: é o que dispara o aviso
+const VERSAO = '16/12 08:20'; // mudar a cada atualização: é o que dispara o aviso
 const $ = id => document.getElementById(id);
 // Servidor de retransmissão (TURN): usado só quando a conexão direta falha.
 const USUARIO = '4985f2b9871434abcf850e52', SENHA = '0JLKo+Y6Fal1oxqt';
@@ -418,6 +428,7 @@ $('formEntrar').onsubmit = async e => {
   peer.on('call', chamada => {
     const p = par(chamada.peer);
     if (chamada.metadata?.tipo === 'tela') {
+      if (!p.assistindo) return chamada.close();
       p.telaIn?.close();
       p.telaIn = chamada;
       chamada.answer();
@@ -520,9 +531,8 @@ function ligarDados(conn) {
   const id = conn.peer, p = par(id);
   p.dados = conn;
   conn.on('open', () => {
-    conn.send({ t: 'oi', nome: meuNome, mutado, surdo, nomeCall: info.nome, hora: info.hora });
+    conn.send({ t: 'oi', nome: meuNome, mutado, surdo, nomeCall: info.nome, hora: info.hora, live: !!tela });
     conn.send({ t: 'hist', msgs: msgs.slice(-100), fix: fixas });
-    if (tela) enviarTela(id);
   });
   conn.on('error', e => registrar('Erro de dados: ' + e.type));
   conn.on('data', m => {
@@ -541,7 +551,17 @@ function ligarDados(conn) {
       registrar(p.nome + ' está na call.');
       if (!p.conhecido && Date.now() - entrouEm > 4000) tocar(true);
       p.conhecido = true;
+      p.aoVivo = !!m.live;
+      desenharGrade();
     }
+    if (m.t === 'live') {
+      p.aoVivo = !!m.on;
+      if (p.aoVivo) toast(p.nome + ' está ao vivo.');
+      else p.assistindo = false;
+      desenharGrade();
+    }
+    if (m.t === 'assistir') { p.quer = true; if (tela) enviarTela(id); }
+    if (m.t === 'parar') { p.quer = false; p.telaOut?.close(); p.telaOut = null; }
     if (m.t === 'mudo') marcarMudo(id, m.mutado, m.surdo);
     if (m.t === 'nomecall') receberNome(m.nomeCall, m.hora);
     if (m.t === 'chat') mensagem(p.nome, String(m.texto).slice(0, 500), typeof m.id === 'string' ? m.id : undefined, m.h);
@@ -577,6 +597,7 @@ function remover(id) {
   if (p.audio) p.audio.srcObject = null;
   $('p-' + id)?.remove();
   removerTela(id);
+  desenharGrade();
   if (p.conhecido) { registrar(p.nome + ' saiu.'); tocar(false); }
   else { ultimaFalha = Date.now(); registrar('Não consegui conectar com um participante.'); }
 }
@@ -622,6 +643,7 @@ function criarCartao(id, nome) {
   el.querySelector('.nome').textContent = nome;
   el.querySelector('.avatar').style.setProperty('--tom', tom(nome.replace(' (você)', '')));
   el.querySelector('.avatar').textContent = nome[0]?.toUpperCase() || '?';
+  desenharGrade();
 }
 
 const icone = (titulo, desenho) => `<svg viewBox="0 0 24 24" fill="none" stroke="#f23f43" stroke-width="2" stroke-linecap="round" role="img" aria-label="${titulo}"><title>${titulo}</title>${desenho}<path d="M3 3l18 18"/></svg>`;
@@ -631,6 +653,7 @@ const FONE_CORTADO = icone('Não está ouvindo', '<path d="M4 17v-5a8 8 0 0 1 16
 function marcarMudo(id, semMic, semSom) {
   const el = $('p-' + id)?.querySelector('.mudo');
   if (el) el.innerHTML = (semMic ? MIC_CORTADO : '') + (semSom ? FONE_CORTADO : '');
+  desenharGrade();
 }
 
 // volumes lembrados pelo apelido (o ID muda a cada entrada)
@@ -670,7 +693,9 @@ setInterval(() => {
     an.getByteTimeDomainData(buf);
     let soma = 0;
     for (const v of buf) soma += Math.abs(v - 128);
-    el.classList.toggle('falando', soma / buf.length > 3 && !(el.id === 'p-eu' && mutado));
+    const falando = soma / buf.length > 3 && !(el.id === 'p-eu' && mutado);
+    el.classList.toggle('falando', falando);
+    $('g-' + el.id.slice(2))?.classList.toggle('falando', falando);
   });
 }, 150);
 
@@ -827,8 +852,8 @@ async function iniciarTela() {
   const somTela = tela.getAudioTracks()[0];
   if (somTela && video.getSettings().displaySurface === 'monitor' && somTela.getSettings().restrictOwnAudio !== true)
     toast('Seu navegador pode estar enviando as vozes da call junto com a tela. Atualize o navegador ou transmita sem áudio.');
-  mostrarTela('eu', tela, 'Sua tela');
-  pares.forEach((p, id) => p.dados?.open && enviarTela(id));
+  paraTodos({ t: 'live', on: true });
+  toast('Você está ao vivo. Cada pessoa clica em Assistir para ver.');
   atualizarBotoes();
 }
 
@@ -836,8 +861,9 @@ function pararTela() {
   if (!tela) return;
   tela.getTracks().forEach(t => t.stop());
   tela = null;
-  pares.forEach(p => { p.telaOut?.close(); p.telaOut = null; });
+  pares.forEach(p => { p.telaOut?.close(); p.telaOut = null; p.quer = false; });
   paraTodos({ t: 'fimtela' });
+  paraTodos({ t: 'live', on: false });
   removerTela('eu');
   atualizarBotoes();
 }
@@ -863,6 +889,12 @@ function mostrarTela(id, stream, nome) {
       atualizarSelecao();
     };
     som.ondblclick = e => e.stopPropagation();
+    if (id !== 'eu') {
+      const parar = Object.assign(document.createElement('button'), { type: 'button', textContent: '✕ Parar de assistir' });
+      parar.onclick = e => { e.stopPropagation(); pararDeAssistir(id); };
+      parar.ondblclick = e => e.stopPropagation();
+      el.querySelector('.controles').append(parar);
+    }
     const cheia = el.querySelector('.cheia');
     cheia.onclick = e => { e.stopPropagation(); alternarCheia(el); };
     cheia.ondblclick = e => e.stopPropagation();
@@ -879,8 +911,58 @@ function mostrarTela(id, stream, nome) {
   const barra = el.querySelector('input');
   barra.hidden = semSom;
   barra.value = v.volume = volumeSalvo('volTelas', nome);
-  $('vazio').hidden = true;
   atualizarSelecao();
+}
+
+function assistir(id) {
+  if (id === 'eu') return mostrarTela('eu', tela, 'Sua tela');
+  const p = pares.get(id);
+  if (!p?.dados?.open) return;
+  p.assistindo = true;
+  p.dados.send({ t: 'assistir' });
+  toast('Abrindo a tela de ' + p.nome + '…');
+  desenharGrade();
+}
+function pararDeAssistir(id) {
+  const p = pares.get(id);
+  if (p) {
+    p.assistindo = false;
+    p.dados?.open && p.dados.send({ t: 'parar' });
+    p.telaIn?.close();
+    p.telaIn = null;
+  }
+  removerTela(id);
+}
+
+// caixas no meio: uma por pessoa, com o botão de assistir em quem está ao vivo
+function desenharGrade() {
+  if (!entrou) return;
+  const gente = [['eu', meuNome + ' (você)', !!tela], ...[...pares].filter(([, p]) => p.conhecido).map(([id, p]) => [id, p.nome, p.aoVivo])];
+  $('grade').classList.toggle('mini', !!document.querySelector('.tela'));
+  $('grade').replaceChildren(...gente.map(([id, nome, aoVivo]) => {
+    const cartao = $('p-' + id);
+    const caixa = document.createElement('div');
+    caixa.id = 'g-' + id;
+    caixa.className = 'caixa-pessoa' + (cartao?.classList.contains('falando') ? ' falando' : '');
+    const avatar = cartao?.querySelector('.avatar').cloneNode(true) || document.createElement('div');
+    const rodape = document.createElement('div');
+    rodape.className = 'rodape';
+    rodape.append(Object.assign(document.createElement('span'), { className: 'nome', textContent: nome }));
+    const mudo = cartao?.querySelector('.mudo').cloneNode(true);
+    if (mudo) rodape.append(mudo);
+    if (aoVivo) rodape.append(Object.assign(document.createElement('span'), { className: 'aovivo', textContent: 'AO VIVO' }));
+    caixa.append(avatar, rodape);
+    if (aoVivo && !$('t-' + id)) {
+      const esperando = id !== 'eu' && pares.get(id).assistindo;
+      const botao = Object.assign(document.createElement('button'), {
+        type: 'button', className: 'primario',
+        textContent: id === 'eu' ? 'Ver minha tela' : esperando ? 'Abrindo… tentar de novo' : '▶ Assistir'
+      });
+      botao.onclick = () => assistir(id);
+      caixa.append(botao);
+    }
+    return caixa;
+  }));
 }
 
 function alternarCheia(el) {
@@ -892,7 +974,6 @@ document.addEventListener('fullscreenchange', () => document.querySelectorAll('.
 
 function removerTela(id) {
   $('t-' + id)?.remove();
-  $('vazio').hidden = !!document.querySelector('.tela');
   atualizarSelecao();
 }
 
@@ -906,6 +987,7 @@ function escolher(id) {
 
 // mostra só a tela escolhida e silencia o áudio das escondidas
 function atualizarSelecao() {
+  desenharGrade();
   const telas = [...document.querySelectorAll('.tela')];
   if (telas.length < 2 || !telas.some(t => t.id === 't-' + escolhida)) escolhida = null;
   const botao = (texto, id) => {
