@@ -196,18 +196,15 @@ body.leve #palco{background:#1e1f22;border-color:#3f4147}
 
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
-const VERSAO = '16/12 08:20'; // mudar a cada atualização: é o que dispara o aviso
+const VERSAO = '16/12 22:05'; // mudar a cada atualização: é o que dispara o aviso
 const $ = id => document.getElementById(id);
 // Servidor de retransmissão (TURN): usado só quando a conexão direta falha.
-const USUARIO = '4985f2b9871434abcf850e52', SENHA = '0JLKo+Y6Fal1oxqt';
+const USUARIO = '000000002112904974', SENHA = 'Q0kWCaKTxjXBZM/0+/QopSD79+k=';
 const turn = urls => ({ urls, username: USUARIO, credential: SENHA });
 const OPCOES = window.PEER_OPCOES || { config: { iceServers: [
-  { urls: 'stun:stun.relay.metered.ca:80' },
   { urls: 'stun:stun.l.google.com:19302' },
-  turn('turn:global.relay.metered.ca:80'),
-  turn('turn:global.relay.metered.ca:80?transport=tcp'),
-  turn('turn:global.relay.metered.ca:443'),
-  turn('turns:global.relay.metered.ca:443?transport=tcp')
+  turn('turn:free.expressturn.com:3478'),
+  turn('turn:free.expressturn.com:3478?transport=tcp')
 ] } };
 let tentativas = 0; // consultas seguidas à sala sem resposta
 const pares = new Map(); // id -> {dados, voz, telaOut, telaIn, el, audio, visto}
