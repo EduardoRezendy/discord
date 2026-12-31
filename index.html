@@ -111,6 +111,7 @@ body.leve .caixa-pessoa.falando{border-color:var(--verde)}
 
 #barra{grid-column:1/-1;display:grid;grid-template-columns:200px 1fr 260px;align-items:end;gap:8px;padding:6px 8px}
 #botoes{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;align-items:flex-end}
+#rotSemMic{display:flex;gap:8px;align-items:center;font-size:13px;opacity:.85;cursor:pointer}
 #supressor{display:flex;flex-direction:column;gap:2px}
 #ajusteCorte{display:grid;justify-items:center;font-size:10px;line-height:1.1;color:var(--fraco)}
 #ajusteCorte input{width:100px;height:12px}
@@ -162,6 +163,7 @@ body.leve #palco{background:#1e1f22;border-color:#3f4147}
     <input id="apelido" placeholder="Seu apelido" maxlength="24" required>
     <div id="salvas"><small>Suas calls</small><div id="listaSalvas"></div></div>
     <div id="previa" aria-live="polite"><b id="quem"></b><div id="previaChat" hidden></div></div>
+    <label id="rotSemMic"><input type="checkbox" id="semMic"> Entrar sem microfone (libera o mic para outros apps)</label>
     <button class="primario" id="btnEntrar">Entrar na call</button>
     <div id="nova"><button type="button" id="btnNova">➕ Criar outra call</button><input id="codigo" placeholder="Nome da nova call" aria-label="Nome da nova call" maxlength="40" hidden></div>
     <button type="button" id="btnInstalar" hidden>💻 Instalar o app</button>
@@ -196,7 +198,7 @@ body.leve #palco{background:#1e1f22;border-color:#3f4147}
 
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
-const VERSAO = '16/12 22:05'; // mudar a cada atualização: é o que dispara o aviso
+const VERSAO = '31/12 00:50'; // mudar a cada atualização: é o que dispara o aviso
 const $ = id => document.getElementById(id);
 // Servidor de retransmissão (TURN): usado só quando a conexão direta falha.
 const USUARIO = '000000002112904974', SENHA = 'Q0kWCaKTxjXBZM/0+/QopSD79+k=';
@@ -386,14 +388,13 @@ $('formEntrar').onsubmit = async e => {
   $('status').textContent = 'Conectando...';
   ctx = new AudioContext({ sampleRate: 48000 }); // o supressor de ruído exige 48 kHz
   ctx.resume();
-  try {
-    mic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
-    micReal = true;
-    mic = await prepararSupressor(mic);
-  } catch {
-    mic = ctx.createMediaStreamDestination().stream; // entra só ouvindo
-    micReal = false;
-    mutado = true;
+  mic = await prepararSupressor(); // o que vai para a call sai sempre deste fluxo
+  micReal = true;
+  if ($('semMic').checked) {
+    mutado = true; // entra mutado, sem tocar no microfone do aparelho
+  } else {
+    try { ligarBruto(await abrirMic()); }
+    catch { micReal = false; mutado = true; } // entra só ouvindo
   }
 
   peer = new Peer(OPCOES);
@@ -748,7 +749,24 @@ registerProcessor('porta', class extends AudioWorkletProcessor {
 });`;
 let suprimir = guardado('supressor') !== 'nao';
 
-async function prepararSupressor(bruto) {
+const CELULAR = /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);
+let micBruto = null;
+const abrirMic = () => navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+function ligarBruto(bruto) {
+  micBruto = bruto;
+  fonteMic?.disconnect();
+  fonteMic = ctx.createMediaStreamSource(bruto);
+  ligarSupressor();
+}
+// No celular, mutar devolve o microfone ao sistema (outros apps, como o Discord, voltam a usá-lo).
+function soltarMic() {
+  if (!micBruto) return;
+  if (CELULAR) { micBruto.getTracks().forEach(t => t.stop()); micBruto = null; fonteMic?.disconnect(); }
+  else micBruto.getAudioTracks().forEach(t => t.enabled = false);
+}
+
+async function prepararSupressor() {
+  saidaMic = ctx.createMediaStreamDestination();
   try {
     const simd = WebAssembly.validate(new Uint8Array([0,97,115,109,1,0,0,0,1,5,1,96,0,1,123,3,2,1,0,10,10,1,8,0,65,0,253,15,253,98,11]));
     const prazo = { signal: AbortSignal.timeout(10000) };
@@ -763,21 +781,20 @@ async function prepararSupressor(bruto) {
     await ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([PORTA], { type: 'application/javascript' })));
     corte = new AudioWorkletNode(ctx, 'porta', { channelCount: 1, channelCountMode: 'explicit', outputChannelCount: [1] });
     corte.parameters.get('limiar').value = +$('corte').value;
-    fonteMic = ctx.createMediaStreamSource(bruto);
-    saidaMic = ctx.createMediaStreamDestination();
-    ligarSupressor();
     return saidaMic.stream;
   } catch (e) {
     console.warn('Supressor indisponível', e);
     filtro = null;
-    return bruto;
+    return saidaMic.stream;
   }
 }
 
 function ligarSupressor() {
-  fonteMic.disconnect();
+  if (!filtro) return fonteMic?.connect(saidaMic);
+  fonteMic?.disconnect();
   filtro.disconnect();
   corte.disconnect();
+  if (!fonteMic) return;
   if (suprimir) fonteMic.connect(filtro).connect(corte).connect(saidaMic);
   else fonteMic.connect(saidaMic);
 }
@@ -1176,9 +1193,14 @@ function atualizarBotoes() {
   marcarMudo('eu', mutado, surdo);
 }
 
-$('btnMic').onclick = () => {
-  mutado = !mutado;
-  mic.getAudioTracks().forEach(t => t.enabled = !mutado);
+$('btnMic').onclick = async () => {
+  if (mutado) { // desmutar: abre o microfone se ele foi liberado
+    try {
+      if (!micBruto) ligarBruto(await abrirMic());
+      else micBruto.getAudioTracks().forEach(t => t.enabled = true);
+    } catch { return toast('Não consegui abrir o microfone. Ele pode estar em uso por outro app.'); }
+    mutado = false;
+  } else { mutado = true; soltarMic(); }
   paraTodos({ t: 'mudo', mutado, surdo });
   atualizarBotoes();
 };
